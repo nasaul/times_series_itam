@@ -1,0 +1,9 @@
+{{/* Igual que el de Hextra, pero sin traducción se queda en la página actual en vez de ir a la portada del otro idioma. */}}
+{{ $page := .context }}
+{{ $link := $page.RelPermalink }}
+{{ range $page.AllTranslations }}
+  {{ if eq .Language.Lang $.lang }}
+    {{ $link = .RelPermalink }}
+  {{ end }}
+{{ end }}
+{{ return $link }}
