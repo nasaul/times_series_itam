@@ -1,6 +1,5 @@
 baseURL: https://nasaul.github.io/times_series_itam/
 title: Series de Tiempo
-locale: es
 defaultContentLanguage: es
 theme: hextra
 enableGitInfo: true
@@ -34,23 +33,57 @@ outputFormats:
     baseName: slides
     isHTML: true
 
-menu:
-  main:
-    - name: Curso
-      pageRef: /curso
-      weight: 1
-    - name: Semanas
-      pageRef: /semanas
-      weight: 2
-    - name: Buscar
-      weight: 3
-      params:
-        type: search
-    - name: GitHub
-      url: https://github.com/nasaul/times_series_itam
-      weight: 4
-      params:
-        icon: github
+# Español por defecto; una página en inglés es el mismo archivo con sufijo .en.md.
+languages:
+  es:
+    label: Español
+    locale: es
+    weight: 1
+    title: Series de Tiempo
+    menus:
+      main:
+        - name: Curso
+          pageRef: /curso
+          weight: 1
+        - name: Semanas
+          pageRef: /semanas
+          weight: 2
+        - name: Buscar
+          weight: 3
+          params:
+            type: search
+        - name: GitHub
+          url: https://github.com/nasaul/times_series_itam
+          weight: 4
+          params:
+            icon: github
+        - name: Idioma
+          weight: 5
+          params:
+            type: language-switch
+  en:
+    label: English
+    locale: en
+    weight: 2
+    title: Time Series
+    menus:
+      main:
+        - name: Course (ES)
+          url: https://nasaul.github.io/times_series_itam/curso/
+          weight: 1
+        - name: Search
+          weight: 3
+          params:
+            type: search
+        - name: GitHub
+          url: https://github.com/nasaul/times_series_itam
+          weight: 4
+          params:
+            icon: github
+        - name: Language
+          weight: 5
+          params:
+            type: language-switch
 
 params:
   theme:
