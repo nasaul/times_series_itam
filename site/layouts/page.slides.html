@@ -1,0 +1,62 @@
+{{- /* Diapositivas reveal.js. Hugo renderiza slides.md (KaTeX y resaltado del lado del
+       servidor, igual que las notas) y cada `---` separa una diapositiva. */ -}}
+{{- $md := "" }}
+{{- with .Resources.Get "slides.md" }}{{ $md = .RawContent }}{{ else }}{{ errorf "%s: falta slides.md" $.File.Path }}{{ end }}
+{{- $html := .RenderString (dict "display" "block") $md }}
+<!doctype html>
+<html lang="es">
+<head>
+  <script>
+    // Mismo ajuste que las notas (clave "color-theme" de Hextra); por omisión, claro.
+    const pref = localStorage.getItem("color-theme");
+    const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Title }} · {{ site.Title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+  {{ partialCached "scripts/katex.html" . }}
+  <link rel="stylesheet" href="{{ "css/chroma.css" | relURL }}">
+  <link rel="stylesheet" href="{{ "css/slides.css" | relURL }}">
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+      {{- range split $html "<hr>" }}
+      <section>{{ . | safeHTML }}</section>
+      {{- end }}
+    </div>
+    <button class="theme-toggle" title="Cambiar tema (T)" onclick="toggleTheme()">◐ Tema</button>
+    <div class="deck-footer">{{ site.Title }} · {{ .Title }}</div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+  <script>
+    // Ninguna diapositiva se desborda: si el contenido no cabe, se reduce la letra
+    // (hasta 55 %); si aun así no cabe, la diapositiva se vuelve desplazable.
+    const H = 720;
+    const loaded = el => el.complete || new Promise(r => el.onload = el.onerror = r);
+    async function fit(s) {
+      if (!s || s.dataset.fitted) return;
+      s.dataset.fitted = 1;
+      await Promise.all([...s.querySelectorAll("img")].map(loaded));
+      for (let k = 1; s.scrollHeight > H && k > 0.55; ) s.style.fontSize = (k -= 0.05) + "em";
+      if (s.scrollHeight > H) s.classList.add("scroll");
+      Reveal.layout();
+    }
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("color-theme", dark ? "dark" : "light");
+    }
+    Promise.all([
+      Reveal.initialize({ width: 1280, height: H, margin: 0.04, hash: true, slideNumber: "c/t", transition: "fade",
+        keyboard: { 84: toggleTheme } }),
+      document.fonts.ready,
+    ]).then(() => fit(Reveal.getCurrentSlide()));
+    Reveal.on("slidechanged", e => fit(e.currentSlide));
+  </script>
+</body>
+</html>

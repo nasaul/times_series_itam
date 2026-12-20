@@ -1,0 +1,44 @@
+/* Tema "Papel y petróleo" para las notas: mismo acento petróleo, ámbar y tipografía
+   que las diapositivas (static/css/slides.css). */
+:root {
+  --primary-hue: 175deg;
+  --primary-saturation: 77%;
+  --primary-lightness: 26%;
+}
+html { font-family: "Inter", system-ui, sans-serif; }
+html:not(.dark) body { background: #fbfaf6; color: #13213c; }
+html:not(.dark) .hextra-navbar-blur, html:not(.dark) .hextra-footer { background-color: rgb(251 250 246 / .85) !important; }
+
+.content { font-size: 1.05rem; line-height: 1.75; }
+.content h1, .content h2, .content h3 { letter-spacing: -0.02em; }
+.content h2 { border-bottom: none !important; }
+.content h2::after {
+  content: ""; display: block; width: 3rem; height: 0.22rem; margin-top: 0.4rem;
+  border-radius: 1rem; background: #f59e0b;
+}
+.content strong { color: hsl(175 77% 26%); }
+html.dark .content strong { color: #5eead4; }
+
+/* Ecuaciones en bloque destacadas igual que en las diapositivas. */
+.content .katex-display {
+  padding: 0.6rem 1rem; background: rgb(15 118 110 / .07);
+  border-left: 0.25rem solid #0f766e; border-radius: 0.4rem; overflow-x: auto;
+}
+
+/* Código: misma fuente y borde de acento que las diapositivas. */
+.content pre, .content code, .content kbd { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.content .hextra-code-block pre { border-left: 0.25rem solid #0f766e; }
+
+.content img { margin-inline: auto; }
+
+/* Modo oscuro "petróleo nocturno": mismos valores que html.dark en slides.css. */
+html.dark { --hx-color-dark: #0b1726; --primary-lightness: 52%; }
+html.dark body { color: #e6edf5; }
+/* Sombras "difuminadas" de Hextra están fijas a #111. */
+html.dark [class*="16px_#111"] { box-shadow: 0 -12px 16px #0b1726 !important; }
+html.dark .content h2::after { background: #fbbf24; }
+html.dark .content a { color: #2dd4bf; }
+html.dark .content .katex-display { background: rgb(45 212 191 / .10); border-left-color: #2dd4bf; }
+html.dark .content .hextra-code-block pre { border-left-color: #2dd4bf; background: #10243a; }
+/* Las figuras son PNG transparentes con texto oscuro: tarjeta clara para que se lean. */
+html.dark .content img { background: #fbfaf6; border-radius: 0.5rem; padding: 0.5rem; }
