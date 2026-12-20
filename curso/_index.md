@@ -1,6 +1,6 @@
 ---
 title: Series de Tiempo · Primavera 2027
-linkTitle: Curso
+linkTitle: Programa
 ---
 
 Maestría en Ciencias de la Computación Aplicada, ITAM.

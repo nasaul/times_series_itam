@@ -11,6 +11,4 @@ Time Series
 Master's in Applied Computer Science · ITAM
 {{< /hextra/hero-subtitle >}}
 
-The course materials are currently available in Spanish.
-
-{{< hextra/hero-button text="Course (Spanish)" link="../curso/" >}}
+{{< hextra/hero-button text="View syllabus" link="curso" >}}

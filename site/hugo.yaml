@@ -42,10 +42,10 @@ languages:
     title: Series de Tiempo
     menus:
       main:
-        - name: Curso
+        - name: Programa
           pageRef: /curso
           weight: 1
-        - name: Semanas
+        - name: Notas y diapositivas
           pageRef: /semanas
           weight: 2
         - name: Buscar
@@ -68,8 +68,8 @@ languages:
     title: Time Series
     menus:
       main:
-        - name: Course (ES)
-          url: https://nasaul.github.io/times_series_itam/curso/
+        - name: Syllabus
+          pageRef: /curso
           weight: 1
         - name: Search
           weight: 3

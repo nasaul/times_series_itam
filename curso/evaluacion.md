@@ -26,5 +26,3 @@ Calificación única de 0 a 10. Referencias:
 
 - Cada bloque de dos semanas (W2–3, W4–5, …, W14–15) ofrece 10 artículos alineados al temario, de los clásicos de los 80 a trabajos recientes. Lista en [artículos](articulos.md).
 - Los estudiantes eligen qué artículo exponer; el orden de exposición es por clave única, con 3–4 exposiciones por laboratorio.
-
-Lo no decidido está en [pendientes](pendientes.md).

@@ -1,5 +1,5 @@
 ---
-title: Semanas
+title: Notas y diapositivas
 cascade:
   type: docs
 ---

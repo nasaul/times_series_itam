@@ -11,4 +11,4 @@ Series de Tiempo
 Maestría en Ciencias de la Computación Aplicada · ITAM
 {{< /hextra/hero-subtitle >}}
 
-{{< hextra/hero-button text="Ver semanas" link="semanas" >}}
+{{< hextra/hero-button text="Ver programa" link="curso" >}}
