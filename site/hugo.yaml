@@ -1,0 +1,51 @@
+baseURL: https://nasaul.github.io/times_series_itam/
+title: Series de Tiempo
+locale: es
+defaultContentLanguage: es
+theme: hextra
+enableGitInfo: true
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+    extensions:
+      passthrough:
+        enable: true
+        delimiters:
+          block: [['\[', '\]'], ['$$', '$$']]
+          inline: [['\(', '\)'], ['$', '$']]
+  highlight:
+    noClasses: false
+
+# Cada semana publica slides.html a partir de su slides.md (ver layouts/page.slides.html).
+outputFormats:
+  slides:
+    mediaType: text/html
+    baseName: slides
+    isHTML: true
+
+menu:
+  main:
+    - name: Semanas
+      pageRef: /semanas
+      weight: 1
+    - name: Buscar
+      weight: 2
+      params:
+        type: search
+    - name: GitHub
+      url: https://github.com/nasaul/times_series_itam
+      weight: 3
+      params:
+        icon: github
+
+params:
+  theme:
+    default: light
+    displayToggle: true
+  navbar:
+    displayTitle: true
+    displayLogo: false
+  footer:
+    displayPoweredBy: false
