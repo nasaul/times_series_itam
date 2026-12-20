@@ -5,6 +5,15 @@ defaultContentLanguage: es
 theme: hextra
 enableGitInfo: true
 
+# curso/ (temario, calendario, evaluación) se publica sin moverlo de la raíz del repo.
+module:
+  mounts:
+    - source: content
+      target: content
+    - source: ../curso
+      target: content/curso
+      files: ['! pendientes.md']
+
 markup:
   goldmark:
     renderer:
@@ -27,16 +36,19 @@ outputFormats:
 
 menu:
   main:
+    - name: Curso
+      pageRef: /curso
+      weight: 1
     - name: Semanas
       pageRef: /semanas
-      weight: 1
-    - name: Buscar
       weight: 2
+    - name: Buscar
+      weight: 3
       params:
         type: search
     - name: GitHub
       url: https://github.com/nasaul/times_series_itam
-      weight: 3
+      weight: 4
       params:
         icon: github
 
