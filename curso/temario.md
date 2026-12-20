@@ -1,5 +1,7 @@
 ---
 title: Temario Primavera 2027
+linkTitle: Temario
+weight: 1
 ---
 
 ## Objetivo general

@@ -1,5 +1,7 @@
 ---
 title: Artículos para exponer
+linkTitle: Artículos
+weight: 4
 ---
 
 ## Cómo funciona

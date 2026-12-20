@@ -1,5 +1,7 @@
 ---
 title: Calendario Primavera 2027
+linkTitle: Calendario
+weight: 2
 ---
 
 Clases del 11 de enero al 12 de mayo de 2027 (calendario escolar ITAM 2027).

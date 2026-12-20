@@ -1,5 +1,7 @@
 ---
 title: Evaluación
+linkTitle: Evaluación
+weight: 3
 ---
 
 Principio: el uso de IA está permitido. La calificación pesa sobre lo que la IA no puede hacer por el estudiante: entender en persona y pronosticar un futuro que todavía no existe.
