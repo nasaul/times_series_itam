@@ -6,6 +6,12 @@
 <!doctype html>
 <html lang="es">
 <head>
+  <script>
+    // Mismo ajuste que las notas (clave "color-theme" de Hextra); por omisión, claro.
+    const pref = localStorage.getItem("color-theme");
+    const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ .Title }} · {{ site.Title }}</title>
@@ -24,6 +30,7 @@
       <section>{{ . | safeHTML }}</section>
       {{- end }}
     </div>
+    <button class="theme-toggle" title="Cambiar tema (T)" onclick="toggleTheme()">◐ Tema</button>
     <div class="deck-footer">{{ site.Title }} · {{ .Title }}</div>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
@@ -40,8 +47,13 @@
       if (s.scrollHeight > H) s.classList.add("scroll");
       Reveal.layout();
     }
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("color-theme", dark ? "dark" : "light");
+    }
     Promise.all([
-      Reveal.initialize({ width: 1280, height: H, margin: 0.04, hash: true, slideNumber: "c/t", transition: "fade" }),
+      Reveal.initialize({ width: 1280, height: H, margin: 0.04, hash: true, slideNumber: "c/t", transition: "fade",
+        keyboard: { 84: toggleTheme } }),
       document.fonts.ready,
     ]).then(() => fit(Reveal.getCurrentSlide()));
     Reveal.on("slidechanged", e => fit(e.currentSlide));

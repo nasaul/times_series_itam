@@ -30,4 +30,15 @@ html.dark .content strong { color: #5eead4; }
 .content .hextra-code-block pre { border-left: 0.25rem solid #0f766e; }
 
 .content img { margin-inline: auto; }
+
+/* Modo oscuro "petróleo nocturno": mismos valores que html.dark en slides.css. */
+html.dark { --hx-color-dark: #0b1726; --primary-lightness: 52%; }
+html.dark body { color: #e6edf5; }
+/* Sombras "difuminadas" de Hextra están fijas a #111. */
+html.dark [class*="16px_#111"] { box-shadow: 0 -12px 16px #0b1726 !important; }
+html.dark .content h2::after { background: #fbbf24; }
+html.dark .content a { color: #2dd4bf; }
+html.dark .content .katex-display { background: rgb(45 212 191 / .10); border-left-color: #2dd4bf; }
+html.dark .content .hextra-code-block pre { border-left-color: #2dd4bf; background: #10243a; }
+/* Las figuras son PNG transparentes con texto oscuro: tarjeta clara para que se lean. */
 html.dark .content img { background: #fbfaf6; border-radius: 0.5rem; padding: 0.5rem; }
