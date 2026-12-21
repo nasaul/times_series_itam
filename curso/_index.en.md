@@ -9,6 +9,8 @@ Master's in Applied Computer Science, ITAM.
 
 **Saul Caballero**
 
+Contact: [saul.caballero.ramirez@gmail.com](mailto:saul.caballero.ramirez@gmail.com). This is the only way to reach me: I don't use my ITAM email.
+
 ## Schedule
 
 January 11 to May 12, 2027. All sessions run from 19:00 to 20:30.
