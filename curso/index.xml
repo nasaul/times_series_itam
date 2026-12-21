@@ -26,13 +26,13 @@
 &lt;tr&gt;
 &lt;td&gt;1&lt;/td&gt;
 &lt;td&gt;11–14 ene&lt;/td&gt;
-&lt;td&gt;Qué es una serie de tiempo; formato panel (&lt;code&gt;unique_id&lt;/code&gt;, &lt;code&gt;ds&lt;/code&gt;, &lt;code&gt;y&lt;/code&gt;); repaso de probabilidad&lt;/td&gt;
+&lt;td&gt;Qué es una serie de tiempo; formato panel (&lt;code&gt;unique_id&lt;/code&gt;, &lt;code&gt;ds&lt;/code&gt;, &lt;code&gt;y&lt;/code&gt;); repaso de probabilidad; estacionariedad, ergodicidad, ruido blanco y diferencias de martingala&lt;/td&gt;
 &lt;td&gt;Fundamentos&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;2&lt;/td&gt;
 &lt;td&gt;18–21 ene&lt;/td&gt;
-&lt;td&gt;Autocorrelación, estacionariedad, ruido blanco, caminata aleatoria; ACF/PACF&lt;/td&gt;
+&lt;td&gt;Autocorrelación, caminata aleatoria; ACF/PACF&lt;/td&gt;
 &lt;td&gt;Fundamentos&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;

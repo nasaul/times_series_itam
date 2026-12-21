@@ -26,13 +26,13 @@
 &lt;tr&gt;
 &lt;td&gt;1&lt;/td&gt;
 &lt;td&gt;Jan 11–14&lt;/td&gt;
-&lt;td&gt;What a time series is; panel format (&lt;code&gt;unique_id&lt;/code&gt;, &lt;code&gt;ds&lt;/code&gt;, &lt;code&gt;y&lt;/code&gt;); probability review&lt;/td&gt;
+&lt;td&gt;What a time series is; panel format (&lt;code&gt;unique_id&lt;/code&gt;, &lt;code&gt;ds&lt;/code&gt;, &lt;code&gt;y&lt;/code&gt;); probability review; stationarity, ergodicity, white noise and martingale differences&lt;/td&gt;
 &lt;td&gt;Foundations&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;2&lt;/td&gt;
 &lt;td&gt;Jan 18–21&lt;/td&gt;
-&lt;td&gt;Autocorrelation, stationarity, white noise, random walk; ACF/PACF&lt;/td&gt;
+&lt;td&gt;Autocorrelation, random walk; ACF/PACF&lt;/td&gt;
 &lt;td&gt;Foundations&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
