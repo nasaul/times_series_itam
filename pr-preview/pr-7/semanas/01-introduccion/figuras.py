@@ -515,3 +515,190 @@ for i, (a_, b_, c_, col) in enumerate(filas_l):
         ax[1].text(xx, 0.9 - 0.12 * i, txt, color=col, family="monospace", fontsize=10, weight="bold" if i == 0 else "normal", transform=ax[1].transAxes)
 fig.text(0.505, 0.45, "unpivot →\n← pivot", ha="center", fontsize=11)
 guarda(fig, "ancho_largo.png")
+
+
+# ===========================================================================================
+# Dependencia, estacionariedad y ergodicidad (cada figura con su propia semilla)
+# ===========================================================================================
+
+
+def media_por_bin(x, y, bins):
+    idx = np.digitize(x, bins)
+    centros = [(bins[i - 1] + bins[i]) / 2 for i in range(1, len(bins)) if np.sum(idx == i) >= 30]
+    medias = [y[idx == i].mean() for i in range(1, len(bins)) if np.sum(idx == i) >= 30]
+    return np.array(centros), np.array(medias)
+
+
+# D1. Tres grados de dependencia entre dos variables.
+g = np.random.default_rng(11)
+xv = g.normal(size=3000)
+casos = [
+    ("independientes", g.normal(size=3000)),
+    ("media independiente,\nno independientes", g.normal(size=3000) * (0.3 + np.abs(xv))),
+    ("no correlacionadas,\nsin media independiente", xv**2 - 1 + 0.3 * g.normal(size=3000)),
+]
+fig, ax = plt.subplots(1, 3, figsize=(11, 3.6), sharex=True)
+bins = np.linspace(-3, 3, 25)
+for a, (titulo, yv) in zip(ax, casos):
+    a.scatter(xv, yv, s=3, alpha=0.25, color=GRIS)
+    cx, cm = media_por_bin(xv, yv, bins)
+    a.plot(cx, cm, color="C0", lw=2.2, label=r"$\hat{\mathbb{E}}[Y \mid X = x]$")
+    a.set_title(f"{titulo}\nCorr = {np.corrcoef(xv, yv)[0, 1]:+.2f}", fontsize=9.5)
+    a.set_xlabel("X")
+ax[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+guarda(fig, "dependencia_variables.png")
+
+# D2. Proyección lineal vs. esperanza condicional.
+g = np.random.default_rng(12)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+for a, (titulo, xs, ys, curva) in zip(ax, [
+    ("Normal bivariada: coinciden", *(lambda u: (u, 0.8 * u + 0.6 * g.normal(size=2000), 0.8 * np.linspace(-3, 3, 50)))(g.normal(size=2000))),
+    ("$Y = X^2 + \\varepsilon$: no coinciden", *(lambda u: (u, u**2 + 0.5 * g.normal(size=2000), np.linspace(-3, 3, 50) ** 2))(g.normal(size=2000))),
+]):
+    a.scatter(xs, ys, s=3, alpha=0.25, color=GRIS)
+    b1 = np.cov(xs, ys)[0, 1] / np.var(xs, ddof=1)
+    b0 = ys.mean() - b1 * xs.mean()
+    mal = np.linspace(-3, 3, 50)
+    a.plot(mal, curva, color="C0", lw=2.2, label=r"$\mathbb{E}[Y \mid X]$")
+    a.plot(mal, b0 + b1 * mal, color="C3", lw=2.2, ls="--", label=r"proyección lineal $\beta_0 + \beta_1 X$")
+    a.set_title(titulo, fontsize=10)
+    a.set_xlabel("X")
+    a.legend(frameon=False, fontsize=8.5, loc="upper left")
+guarda(fig, "proyeccion.png")
+
+# D3. Jensen condicional y Cov(Y, X) = Cov(E[Y|X], X) con la temperatura de Melbourne.
+xb = np.round(x)
+cx = np.array(sorted(set(xb)))
+cx = cx[[np.sum(xb == c) >= 30 for c in cx]]
+m1 = np.array([z[xb == c].mean() for c in cx])
+m2 = np.array([(z[xb == c] ** 2).mean() for c in cx])
+mx_ = np.array([z[xb == c].mean() for c in xb[np.isin(xb, cx)]])
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+ax[0].bar(cx, m2 - m1**2, color="C3", alpha=0.7, width=0.8)
+ax[0].axhline(0, color="k", lw=0.8)
+ax[0].set_xlabel("ayer (°C)")
+ax[0].set_ylabel(r"$\mathbb{E}[Y^2 \mid X] - (\mathbb{E}[Y \mid X])^2$")
+ax[0].set_title("Jensen condicional: la diferencia es Var(Y | X) ≥ 0", fontsize=10)
+xs_ = x[np.isin(xb, cx)]
+ys_ = z[np.isin(xb, cx)]
+ax[1].scatter(xs_, ys_, s=3, alpha=0.2, color=GRIS, label="$Y$")
+ax[1].scatter(xs_, mx_, s=6, color="C0", label=r"$\mathbb{E}[Y \mid X]$")
+c1 = np.cov(xs_, ys_)[0, 1]
+c2 = np.cov(xs_, mx_)[0, 1]
+ax[1].set_title(f"Cov(Y, X) = {c1:.2f}   Cov(E[Y|X], X) = {c2:.2f}", fontsize=10)
+ax[1].set_xlabel("ayer (°C)")
+ax[1].legend(frameon=False, fontsize=8.5, loc="upper left")
+guarda(fig, "jensen_cov.png")
+
+# D4. i.i.d. = idénticamente distribuidas + independientes: los cuatro casos.
+g = np.random.default_rng(13)
+T4 = 200
+e = g.normal(size=T4)
+dep4 = np.empty(T4)
+dep4[0] = e[0]
+for k in range(1, T4):
+    dep4[k] = 0.9 * dep4[k - 1] + np.sqrt(1 - 0.9**2) * e[k]
+series4 = [
+    ("i.i.d.", g.normal(size=T4)),
+    ("idénticas, dependientes", dep4),
+    ("independientes, no idénticas", g.normal(size=T4) * np.linspace(0.3, 3, T4)),
+    ("ni idénticas ni independientes", np.cumsum(g.normal(size=T4)) / 3),
+]
+fig, ax = plt.subplots(2, 2, figsize=(10, 4.6), sharex=True)
+for a, (titulo, s4), c in zip(ax.flat, series4, ["C0", "C2", "C1", "C3"]):
+    a.plot(s4, color=c, lw=0.9)
+    a.set_title(titulo, fontsize=10)
+guarda(fig, "id_ind.png")
+
+# D5. Estacionariedad: las distribuciones no dependen de t.
+g = np.random.default_rng(14)
+Te, Me, phi_e = 100, 400, 0.8
+est = np.empty((Me, Te))
+est[:, 0] = g.normal(size=Me)
+for k in range(1, Te):
+    est[:, k] = phi_e * est[:, k - 1] + np.sqrt(1 - phi_e**2) * g.normal(size=Me)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8), gridspec_kw={"width_ratios": [1.6, 1]})
+ax[0].plot(est[:60].T, color=GRIS, lw=0.5, alpha=0.4)
+for tk, c in [(20, "C0"), (70, "C1")]:
+    h, b = np.histogram(est[:, tk], bins=25, density=True)
+    ax[0].plot(tk + 12 * h, (b[1:] + b[:-1]) / 2, color=c, lw=2)
+    ax[0].axvline(tk, color=c, lw=1, ls=":")
+ax[0].set_title("Misma distribución en t = 20 y en t = 70", fontsize=10)
+ax[0].set_xlabel("t")
+ax[1].scatter(est[:, 20], est[:, 25], s=6, alpha=0.5, color="C0", label="$(Y_{20}, Y_{25})$")
+ax[1].scatter(est[:, 70], est[:, 75], s=6, alpha=0.5, color="C1", label="$(Y_{70}, Y_{75})$")
+ax[1].set_title("Mismo par a distancia 5, en dos momentos", fontsize=10)
+ax[1].legend(frameon=False, fontsize=8.5)
+guarda(fig, "estacionaria.png")
+
+# D6. Cauchy i.i.d.: estrictamente estacionaria, pero sin media.
+g = np.random.default_rng(15)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
+for a, gen, titulo in [
+    (ax[0], g.normal, "Normal i.i.d.: el promedio se concentra al crecer T"),
+    (ax[1], g.standard_cauchy, "Cauchy i.i.d.: el promedio no se concentra"),
+]:
+    for Tc, c in [(10, "C0"), (1000, "C3")]:
+        prom = gen(size=(3000, Tc)).mean(axis=1)
+        a.hist(np.clip(prom, -6, 6), bins=np.linspace(-6, 6, 81), density=True, histtype="step", lw=1.8, color=c, label=f"T = {Tc}")
+    a.set_title(titulo, fontsize=10)
+    a.set_xlabel(r"$\bar y_T$ en 3000 repeticiones")
+    a.legend(frameon=False)
+guarda(fig, "cauchy.png")
+
+# D7. i.i.d. ⇒ diferencia de martingala ⇒ ruido blanco, con contraejemplos.
+g = np.random.default_rng(16)
+Tm = 2000
+iid_m = g.normal(size=Tm)
+mds = np.zeros(Tm)
+for k in range(1, Tm):
+    mds[k] = np.sqrt(0.2 + 0.8 * mds[k - 1] ** 2) * g.normal()
+ep = g.normal(size=Tm)
+rb = ep.copy()
+rb[1::2] = (ep[0::2][: len(rb[1::2])] ** 2 - 1) / np.sqrt(2)
+procs = [("i.i.d.", iid_m), ("diferencia de martingala,\nno i.i.d.", mds), ("ruido blanco,\nno diferencia de martingala", rb)]
+fig, ax = plt.subplots(2, 3, figsize=(11, 5.4), gridspec_kw={"height_ratios": [1, 1.3]})
+for j, (titulo, s7) in enumerate(procs):
+    ax[0, j].plot(s7[:200], color=f"C{j}", lw=0.8)
+    ax[0, j].set_title(titulo, fontsize=10)
+    prev, cur = s7[:-1], s7[1:]
+    if j == 2:
+        prev, cur = s7[0:-1:2], s7[1::2]
+    ax[1, j].scatter(prev, cur, s=3, alpha=0.3, color=GRIS)
+    cxm, cmm = media_por_bin(prev, cur, np.linspace(-3, 3, 25))
+    ax[1, j].plot(cxm, cmm, color=f"C{j}", lw=2.2)
+    idx_b = np.digitize(prev, np.linspace(-3, 3, 13))
+    bx = [(np.linspace(-3, 3, 13)[i - 1] + np.linspace(-3, 3, 13)[i]) / 2 for i in range(1, 13) if np.sum(idx_b == i) >= 30]
+    q1 = [np.quantile(cur[idx_b == i], 0.1) for i in range(1, 13) if np.sum(idx_b == i) >= 30]
+    q9 = [np.quantile(cur[idx_b == i], 0.9) for i in range(1, 13) if np.sum(idx_b == i) >= 30]
+    ax[1, j].fill_between(bx, q1, q9, color=f"C{j}", alpha=0.15)
+    ax[1, j].set_xlim(-3.5, 3.5)
+    ax[1, j].set_ylim(-4, 6)
+    ax[1, j].set_xlabel("$y_{t-1}$")
+    ax[1, j].set_title(f"Corr$(Y_t, Y_{{t-1}})$ = {np.corrcoef(prev, cur)[0, 1]:+.2f}" + ("  (t par)" if j == 2 else ""), fontsize=9.5)
+ax[1, 0].set_ylabel("$y_t$  (línea: media; banda: 10–90 %)")
+guarda(fig, "jerarquia_procesos.png")
+
+# D8. Ergodicidad: promedios temporales de varias realizaciones.
+g = np.random.default_rng(17)
+Tg, Mg = 400, 5
+erg = np.empty((Mg, Tg))
+erg[:, 0] = g.normal(size=Mg)
+for k in range(1, Tg):
+    erg[:, k] = 0.8 * erg[:, k - 1] + 0.6 * g.normal(size=Mg)
+Zg = g.normal(size=Mg)
+noerg = Zg[:, None] + 0.6 * g.normal(size=(Mg, Tg))
+tg = np.arange(1, Tg + 1)
+fig, ax = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+for a, datos, titulo in [
+    (ax[0], erg, "Ergódico: todos los promedios llegan a $\\mathbb{E}[Y_t] = 0$"),
+    (ax[1], noerg, "No ergódico ($Y_t = Z + \\varepsilon_t$): cada uno se queda en su $Z$"),
+]:
+    for k in range(Mg):
+        a.plot(tg, datos[k], color=f"C{k}", lw=0.4, alpha=0.35)
+        a.plot(tg, np.cumsum(datos[k]) / tg, color=f"C{k}", lw=2.2)
+    a.axhline(0, color="k", ls="--", lw=1)
+    a.set_title(titulo, fontsize=10)
+    a.set_xlabel("t")
+ax[0].set_ylabel("línea delgada: realización; gruesa: promedio $\\bar y_t$")
+guarda(fig, "ergodicidad.png")
