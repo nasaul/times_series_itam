@@ -6,3 +6,4 @@ Curso de series de tiempo para la Maestría en Ciencias de la Computación Aplic
 
 - `curso/`: temario, objetivos y evaluación.
 - `site/`: sitio Hugo con notas y diapositivas.
+- `AGENTS.md`: convenciones para agentes que mantienen el repo.
