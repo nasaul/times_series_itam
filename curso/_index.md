@@ -9,6 +9,8 @@ Maestría en Ciencias de la Computación Aplicada, ITAM.
 
 **Saul Caballero**
 
+Contacto: [saul.caballero.ramirez@gmail.com](mailto:saul.caballero.ramirez@gmail.com). Es la única vía de contacto: no uso mi correo del ITAM.
+
 ## Horario
 
 Del 11 de enero al 12 de mayo de 2027. Todas las sesiones son de 19:00 a 20:30.
