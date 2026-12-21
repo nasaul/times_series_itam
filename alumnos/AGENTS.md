@@ -50,8 +50,7 @@ Flujo:
 
 1. Haz fork de `nasaul/times_series_itam` (el repositorio es privado: necesitas el acceso que te dé el profesor) y clónalo con submódulos: `git clone --recurse-submodules <tu-fork>`. Si ya lo clonaste: `git submodule update --init --recursive` (el tema Hextra vive en `site/themes/hextra`).
 2. Crea una rama para la nota.
-3. Escribe la nota en Markdown dentro de `site/content/` (el sitio es Hugo + Hextra).
-   **Pendiente:** todavía no existe la carpeta de notas de artículos. Revisa `main` del repo original; si no existe, pregunta al profesor dónde va en lugar de crear una sección nueva.
+3. Escribe la nota en `site/content/articulos/<año>-<slug>/index.md` (el sitio es Hugo + Hextra), p. ej. `site/content/articulos/1982-nelson-plosser/index.md`. No edites `site/content/articulos/_index.md`.
 4. Sigue las convenciones del sitio:
    - Front matter YAML con `title` (y `weight` si la sección ordena por peso), como en `site/content/semanas/*/index.md`.
    - **Español es el idioma principal.** Una traducción al inglés es el mismo archivo con sufijo `.en.md` (`index.en.md`); los documentos del curso no exigen traducir la nota.
