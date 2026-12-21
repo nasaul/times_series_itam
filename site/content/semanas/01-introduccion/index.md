@@ -8,6 +8,8 @@ outputs: [html, slides]
 
 **Al terminar:** defines con precisión qué es una serie de tiempo, reconoces sus componentes, manejas las herramientas de probabilidad que usa el resto del curso (momentos, distribuciones conjuntas, esperanza condicional y cuantiles) y sabes guardar muchas series en formato panel con `polars`.
 
+Estas notas acompañan a la presentación y desarrollan cada resultado paso a paso: las diapositivas muestran el enunciado y la figura; aquí está la derivación completa.
+
 ## Tema 1.1 ¿Qué es una serie de tiempo?
 
 Una serie de tiempo es una colección de observaciones de una misma magnitud registradas en instantes ordenados: ventas diarias de un producto, la temperatura mínima de cada día, el número mensual de pasajeros de una aerolínea. Lo que la distingue de los datos que usaste en aprendizaje de máquina no es que tenga una columna de fecha, sino que **el orden importa**: lo que pasó ayer dice algo sobre lo que pasará hoy.
@@ -18,61 +20,81 @@ Una serie de tiempo es una colección de observaciones de una misma magnitud reg
 
 Al mirar una serie buscamos, primero, cuatro rasgos. No son excluyentes: los pasajeros aéreos tienen a la vez tendencia y estacionalidad.
 
-**Tendencia.** Movimiento de largo plazo del nivel de la serie: no se repite, se acumula. No tiene que ser lineal: la población de México siempre crece, pero su tasa de crecimiento anual alcanzó más de 3 % en los años sesenta y desde entonces cae hasta menos de 1 %. En el nivel la desaceleración apenas se nota; en la tasa es evidente.
+**Tendencia.** Movimiento de largo plazo del nivel de la serie: no se repite, se acumula. No tiene que ser lineal. Para ver si una tendencia se acelera o se frena conviene mirar su **tasa de crecimiento**,
+
+$$
+r_t = 100 \cdot \frac{P_t - P_{t-1}}{P_{t-1}} \quad (\%),
+$$
+
+que mide el cambio relativo de un periodo al siguiente. Una recta $P_t = a + b\,t$ con $b > 0$ tiene $r_t = 100\, b / (a + b(t-1))$, que decrece lentamente; un crecimiento exponencial $P_t = P_0 (1+g)^t$ tiene $r_t = 100\, g$ constante. La población de México siempre crece, pero su tasa anual pasó de más de 3 % en los años sesenta a menos de 1 %: la desaceleración, casi invisible en el nivel, es evidente en la tasa.
 
 ![Tendencia: población de México y su crecimiento anual](tendencia.png)
 
-**Estacionalidad.** Patrón que se repite con un periodo fijo ligado al calendario: hora del día, día de la semana, mes del año. Al encimar los años de la temperatura mínima de Melbourne, cada uno dibuja casi la misma curva.
+**Estacionalidad.** Patrón que se repite con un periodo fijo $m$ ligado al calendario: $m = 24$ horas, $m = 7$ días, $m = 12$ meses. Al encimar los años de la temperatura mínima de Melbourne (panel derecho, promedio de cada mes), cada año dibuja casi la misma curva.
 
 ![Estacionalidad: temperatura mínima en Melbourne](estacionalidad.png)
 
-**Ciclos irregulares.** Subidas y bajadas recurrentes **sin periodo fijo**. Las manchas solares tienen picos cada 8 a 17 años, con alturas muy distintas; por eso no se modelan como una estacionalidad de calendario.
+**Ciclos irregulares.** Subidas y bajadas recurrentes **sin periodo fijo**. En las manchas solares suavizamos con una media móvil de 13 meses, $\tilde y_t = \frac{1}{13}\sum_{j=-6}^{6} y_{t+j}$, y marcamos sus máximos locales: los picos aparecen cada 8 a 17 años, con alturas muy distintas. Como el periodo no es fijo, no se puede describir como una estacionalidad de calendario.
 
 ![Ciclos irregulares: manchas solares](ciclos.png)
 
-**Cambios de régimen (quiebres estructurales).** El comportamiento de la serie cambia de golpe a partir de una fecha. Las emisiones per cápita de México crecieron sin pausa hasta 1982, año de la crisis de la deuda, y después se estancaron. Lo que un modelo aprenda antes del quiebre puede no servir después.
+**Cambios de régimen (quiebres estructurales).** El comportamiento de la serie cambia de golpe a partir de una fecha. Las emisiones per cápita de México crecieron sin pausa hasta 1982, año de la crisis de la deuda, y después se estancaron. Lo que se aprenda de los datos antes del quiebre puede no servir después.
 
 ![Cambio de régimen: CO₂ per cápita en México](regimen.png)
 
 ### 1.1.2 Componentes que interactúan
 
-Los componentes no siempre se suman sin más. En los pasajeros aéreos la amplitud del patrón anual (máximo menos mínimo de cada año) crece casi en proporción al nivel de la serie.
+Los componentes no siempre se suman sin más. En los pasajeros aéreos, la amplitud del patrón anual $A_a = \max_{\text{mes}} y - \min_{\text{mes}} y$ del año $a$ crece casi en proporción al nivel del año $\bar y_a$: en 1949 el año varía 44 mil pasajeros alrededor de un nivel de 127 mil; en 1960, 232 mil alrededor de 476 mil. Si la estacionalidad fuera un patrón fijo que se suma a la tendencia, $A_a$ sería aproximadamente constante; en cambio, la amplitud se multiplica por más de 5 mientras el cociente $A_a / \bar y_a$ apenas pasa de 0.35 a 0.49.
 
 ![Pasajeros: amplitud estacional contra nivel](interaccion.png)
 
 ## Tema 1.2 Por qué no es aprendizaje de máquina tradicional
 
-En ML tradicional suponemos que las filas $(x_i, y_i)$ son **independientes e idénticamente distribuidas** (i.i.d.). Ese supuesto es el que justifica partir los datos al azar en entrenamiento, calibración y prueba. En una serie de tiempo falla por partida doble: las observaciones no son independientes (hay dependencia temporal) y frecuentemente tampoco idénticamente distribuidas (la media o la varianza cambian con el tiempo, como en los componentes de arriba).
+En ML tradicional suponemos que las filas $(x_i, y_i)$ son **independientes e idénticamente distribuidas** (i.i.d.). Ese supuesto es el que justifica partir los datos al azar en entrenamiento, calibración y prueba: si las filas son intercambiables, cualquier subconjunto al azar es una muestra representativa de los datos futuros. En una serie de tiempo falla por partida doble: las observaciones no son independientes (hay dependencia temporal) y frecuentemente tampoco idénticamente distribuidas (la media o la varianza cambian con el tiempo, como en los componentes de arriba).
 
-¿Qué pasa si aun así evaluamos como en ML? Hagamos el experimento con los pasajeros aéreos y un modelo deliberadamente simple: pronosticar cada mes con el promedio de los $k$ meses de entrenamiento más cercanos en el tiempo. Partimos los 144 meses en entrenamiento (60 %), calibración (20 %) y prueba (20 %); elegimos $k \in \{1, \dots, 6\}$ con el menor error absoluto medio en calibración y reportamos el error en prueba usando entrenamiento y calibración como vecinos.
+¿Qué pasa si aun así evaluamos como en ML? Hagamos el experimento con los 144 meses de pasajeros aéreos y un modelo deliberadamente simple, que no supone nada sobre la serie. Si $\mathcal{C}$ es el conjunto de meses conocidos y $N_k(t) \subset \mathcal{C}$ los $k$ meses de $\mathcal{C}$ más cercanos a $t$ en el tiempo, el pronóstico es
 
-**Split aleatorio.** Cada mes de prueba queda rodeado de meses conocidos, incluso posteriores: el modelo interpola entre vecinos y el error en prueba es de 26.9 miles de pasajeros.
+$$
+\hat y_t = \frac{1}{k} \sum_{s \in N_k(t)} y_s,
+$$
+
+y medimos el **error absoluto medio** sobre un conjunto de meses $\mathcal{P}$:
+
+$$
+\mathrm{EAM} = \frac{1}{|\mathcal{P}|} \sum_{t \in \mathcal{P}} |y_t - \hat y_t|.
+$$
+
+El protocolo es el de ML: entrenamiento (86 meses, 60 %), calibración (29) y prueba (29). Con $\mathcal{C}$ = entrenamiento elegimos $k \in \{1, \dots, 6\}$ con el menor EAM en calibración; después, con $\mathcal{C}$ = entrenamiento ∪ calibración, reportamos el EAM en prueba.
+
+**Split aleatorio.** Los meses se asignan a los tres conjuntos al azar. Cada mes de prueba queda rodeado de meses conocidos, casi siempre a uno o dos meses de distancia y a ambos lados, incluso posteriores. El modelo solo interpola entre vecinos y el EAM en prueba es de **26.9** miles de pasajeros.
 
 ![Split aleatorio](split_aleatorio.png)
 
-**Split temporal.** Mismo modelo, mismos datos, pero se entrena con los primeros meses y se prueba con los últimos, como al pronosticar de verdad. Los únicos vecinos disponibles son los últimos meses conocidos y el error sube a 68.2.
+**Split temporal.** Mismo modelo, mismos datos, mismo protocolo, pero los conjuntos son bloques consecutivos: entrenamiento son los primeros 86 meses, calibración los 29 siguientes y prueba los últimos 29, como al pronosticar de verdad. Ahora el vecino más cercano de un mes de prueba puede estar a 29 meses de distancia, y todos están en el pasado: el pronóstico es plano en el nivel de los últimos meses conocidos, mientras la serie sigue creciendo y oscilando. El EAM sube a **68.2**.
 
 ![Split temporal](split_temporal.png)
 
 ![Comparación de errores](split_comparacion.png)
 
-El error que reportaríamos con el split aleatorio es 2.5 veces menor que el que encontraríamos al usar el modelo: **el split aleatorio subestima el error** porque filtra información del futuro al entrenamiento. Para entender por qué el orden importa tanto necesitamos un lenguaje para "una serie como resultado del azar".
+El error que reportaríamos con el split aleatorio es 2.5 veces menor que el que encontraríamos al usar el modelo: **el split aleatorio subestima el error** porque filtra información del futuro al entrenamiento. La razón de fondo es la dependencia: si $y_t$ y $y_{t+1}$ son muy parecidos, conocer $y_{t+1}$ casi revela $y_t$. Para precisar qué significa "dependencia" necesitamos un lenguaje para "una serie como resultado del azar".
 
 ## Tema 1.3 Proceso estocástico
 
-Trabajamos sobre un espacio de probabilidad $(\Omega, \mathcal{F}, \mathbb{P})$: $\Omega$ es el conjunto de resultados posibles, $\mathcal{F}$ los eventos a los que asignamos probabilidad y $\mathbb{P}$ la medida de probabilidad. Una **variable aleatoria** es una función (medible) $Y : \Omega \to \mathbb{R}$.
+Trabajamos sobre un espacio de probabilidad $(\Omega, \mathcal{F}, \mathbb{P})$: $\Omega$ es el conjunto de resultados posibles, $\mathcal{F}$ los eventos a los que asignamos probabilidad y $\mathbb{P}$ la medida de probabilidad. Una **variable aleatoria** es una función (medible) $Y : \Omega \to \mathbb{R}$; su **función de distribución** es $F_Y(y) = \mathbb{P}(\{\omega : Y(\omega) \le y\})$.
 
 {{< callout type="info" >}}
 **Proceso estocástico.** Dado un conjunto de índices $\mathcal{T}$, un proceso estocástico es una familia de variables aleatorias $\{Y_t : t \in \mathcal{T}\}$ definidas sobre el mismo espacio de probabilidad. En este curso $\mathcal{T} = \mathbb{Z}$ o $\mathcal{T} = \{1, 2, \dots\}$: tiempo discreto y equiespaciado.
 {{< /callout >}}
 
-Un proceso es una función de dos argumentos, $(t, \omega) \mapsto Y_t(\omega)$, y se puede leer de dos maneras. Las figuras usan un proceso simulado en el que cada paso suma un choque aleatorio normal al valor anterior.
+### 1.3.1 Variable aleatoria y realización
 
-**Fijando $t$:** $Y_t$ es una variable aleatoria; describe la incertidumbre sobre el valor en el instante $t$. Antes de observar, $Y_{60}$ no es un número sino una distribución de valores posibles.
+Un proceso es una función de dos argumentos, $(t, \omega) \mapsto Y_t(\omega)$, y se puede leer de dos maneras. Las figuras usan un proceso simulado: $Y_t = \varepsilon_1 + \varepsilon_2 + \dots + \varepsilon_t$ con $\varepsilon_j$ i.i.d. $\mathcal{N}(0, 1)$, es decir, cada paso suma un choque aleatorio al valor anterior. Sus momentos se calculan en el tema 1.5.
+
+**Fijando $t$:** $Y_t$ es una variable aleatoria; describe la incertidumbre sobre el valor en el instante $t$. Antes de observar, $Y_{60}$ no es un número sino una distribución de valores posibles. En el proceso simulado, $Y_{60}$ es una suma de 60 normales independientes, así que $Y_{60} \sim \mathcal{N}(0, 60)$: el histograma de la derecha.
 
 ![Fijo t: la distribución de Y_60](variable_aleatoria.png)
 
-**Fijando $\omega$:** $t \mapsto Y_t(\omega)$ es una sucesión de números, llamada **realización** o **trayectoria** del proceso.
+**Fijando $\omega$:** $t \mapsto Y_t(\omega)$ es una sucesión de números, llamada **realización** o **trayectoria** del proceso. Cada línea gris es una realización distinta (un $\omega$ distinto).
 
 ![Fijo ω: una realización](realizacion.png)
 
@@ -80,94 +102,255 @@ Un proceso es una función de dos argumentos, $(t, \omega) \mapsto Y_t(\omega)$,
 **Serie de tiempo.** Es un tramo finito de una realización: los números $y_1, y_2, \dots, y_T$ con $y_t = Y_t(\omega)$ para un único $\omega$. Usamos mayúsculas ($Y_t$) para la variable aleatoria y minúsculas ($y_t$) para el valor observado.
 {{< /callout >}}
 
-Esta distinción es el problema central de la disciplina: **observamos una sola realización** (la línea roja) y queremos aprender sobre el proceso que la generó (todas las grises, que nunca vemos). Con datos i.i.d. tenemos $n$ réplicas de la misma distribución; con una serie, cada $Y_t$ se observa exactamente una vez. Solo hay esperanza si el proceso tiene alguna regularidad en el tiempo que permita sustituir promedios sobre $\omega$ por promedios sobre $t$; ese es el tema de la semana 2.
+Esta distinción es el problema central de la disciplina: **observamos una sola realización** (la línea roja) y queremos aprender sobre el proceso que la generó (todas las grises, que nunca vemos). Con datos i.i.d. tenemos $n$ réplicas de la misma distribución; con una serie, cada $Y_t$ se observa exactamente una vez. Solo hay esperanza si el proceso tiene alguna regularidad en el tiempo que permita sustituir promedios sobre $\omega$ (verticales en la figura) por promedios sobre $t$ (horizontales); ese es el tema de la semana 2.
 
-**Distribución de un proceso.** Lo que el proceso "es" desde el punto de vista probabilístico queda determinado por sus **distribuciones finito-dimensionales**: para cualesquiera $t_1 < \dots < t_k$, la distribución conjunta de $(Y_{t_1}, \dots, Y_{t_k})$,
+### 1.3.2 Distribución de un proceso
+
+Lo que el proceso "es" desde el punto de vista probabilístico queda determinado por sus **distribuciones finito-dimensionales**: para cualesquiera $t_1 < \dots < t_k$, la distribución conjunta de $(Y_{t_1}, \dots, Y_{t_k})$,
 
 $$
 F_{t_1, \dots, t_k}(y_1, \dots, y_k) = \mathbb{P}(Y_{t_1} \le y_1, \dots, Y_{t_k} \le y_k).
 $$
 
+Estas distribuciones no son arbitrarias: deben ser **consistentes** entre sí. Si dejamos que una coordenada crezca sin límite, el evento $\{Y_{t_k} \le y_k\}$ tiende a todo $\Omega$ y recuperamos la distribución de las demás:
+
+$$
+\lim_{y_k \to \infty} F_{t_1, \dots, t_k}(y_1, \dots, y_k) = F_{t_1, \dots, t_{k-1}}(y_1, \dots, y_{k-1}).
+$$
+
 ![Cortes en t1 y t2 y su dispersión conjunta](finito_dimensional.png)
 
-En la figura, cada realización corta las líneas verticales en $t_1$ y $t_2$ y aporta un punto $(Y_{t_1}, Y_{t_2})$ a la nube de la derecha; esa nube es una muestra de $F_{t_1, t_2}$. Conocer la distribución de cada corte por separado no basta: dos procesos con los mismos cortes pueden tener nubes conjuntas completamente distintas. Por eso el repaso de probabilidad que sigue pone el énfasis en distribuciones **conjuntas** y en la **covarianza**.
+En la figura, cada realización corta las líneas verticales en $t_1$ y $t_2$ y aporta un punto $(Y_{t_1}, Y_{t_2})$ a la nube de la derecha; esa nube es una muestra de $F_{t_1, t_2}$. Conocer la distribución de cada corte por separado no basta: dos procesos con los mismos cortes pueden tener nubes conjuntas completamente distintas. Por ejemplo, si en lugar de sumar choques tomáramos $Y_t \sim \mathcal{N}(0, t)$ independientes entre sí, cada corte tendría exactamente la misma distribución que en nuestro proceso, pero la nube sería redonda en lugar de inclinada. Por eso el repaso de probabilidad que sigue pone el énfasis en distribuciones **conjuntas** y en la **covarianza**.
 
 ## Tema 1.4 Repaso de probabilidad y estadística
 
+Escribimos todo para variables con densidad. En el caso discreto se sustituyen densidades por probabilidades y las integrales por sumas; los argumentos no cambian.
+
 ### 1.4.1 Distribuciones conjunta, marginal y condicional
 
-Para un vector aleatorio $(X, Y)$ con densidad conjunta $f_{X,Y}$:
+Para un vector aleatorio $(X, Y)$ con densidad conjunta $f_{X,Y}$, la probabilidad de cualquier región $B \subset \mathbb{R}^2$ es $\mathbb{P}((X, Y) \in B) = \iint_B f_{X,Y}(x, y)\, dx\, dy$.
 
-- **Marginal:** $f_Y(y) = \int f_{X,Y}(x, y)\, dx$.
-- **Condicional:** si $f_X(x) > 0$, $\; f_{Y \mid X}(y \mid x) = \dfrac{f_{X,Y}(x, y)}{f_X(x)}$.
-- **Independencia:** $X \perp Y$ si y solo si $f_{X,Y}(x, y) = f_X(x) f_Y(y)$ para todo $(x, y)$, equivalentemente $f_{Y \mid X}(y \mid x) = f_Y(y)$: conocer $X$ no cambia la distribución de $Y$.
+**Marginal.** Tomando $B = \mathbb{R} \times (-\infty, y]$,
+
+$$
+F_Y(y) = \mathbb{P}(Y \le y) = \int_{-\infty}^{y} \Big( \int_{-\infty}^{\infty} f_{X,Y}(x, v)\, dx \Big) dv,
+$$
+
+y derivando respecto de $y$ obtenemos la densidad marginal: $f_Y(y) = \int f_{X,Y}(x, y)\, dx$. "Marginalizar" es integrar la variable que no nos interesa.
+
+**Condicional.** Si $f_X(x) > 0$, la densidad condicional de $Y$ dado $X = x$ es
+
+$$
+f_{Y \mid X}(y \mid x) = \frac{f_{X,Y}(x, y)}{f_X(x)}.
+$$
+
+Para cada $x$ fijo es una densidad en $y$: es no negativa y $\int f_{Y \mid X}(y \mid x)\, dy = \frac{1}{f_X(x)} \int f_{X,Y}(x, y)\, dy = \frac{f_X(x)}{f_X(x)} = 1$. Geométricamente es la rebanada de la densidad conjunta en $X = x$, reescalada para que integre 1. Despejando, $f_{X,Y}(x, y) = f_X(x)\, f_{Y \mid X}(y \mid x)$, y si también despejamos al revés obtenemos la **regla de Bayes**:
+
+$$
+f_{X \mid Y}(x \mid y) = \frac{f_{Y \mid X}(y \mid x)\, f_X(x)}{f_Y(y)}.
+$$
+
+**Independencia.** $X \perp Y$ si $f_{X,Y}(x, y) = f_X(x)\, f_Y(y)$ para todo $(x, y)$. Dividiendo entre $f_X(x)$, esto equivale a $f_{Y \mid X}(y \mid x) = f_Y(y)$: conocer $X$ no cambia la distribución de $Y$.
 
 ![Conjunta, marginales y condicional con temperaturas](conjunta.png)
 
 En la figura, $X$ es la temperatura mínima de ayer y $Y$ la de hoy en Melbourne. La nube es la conjunta; los histogramas de los bordes, las marginales. Los puntos rojos son los días en que ayer hubo unos 15 °C: su histograma aproxima la condicional $f_{Y \mid X}(\cdot \mid 15)$, que es mucho más angosta y está corrida respecto de la marginal. Si hoy fuera independiente de ayer, ambas coincidirían.
 
-En el caso discreto se sustituyen densidades por probabilidades y las integrales por sumas. Aplicando la definición de condicional repetidamente se obtiene la **regla de la cadena**, que en series de tiempo factoriza la distribución conjunta en el orden natural del tiempo:
+**Regla de la cadena.** Aplicando $f_{X,Y} = f_X\, f_{Y \mid X}$ con $X = (Y_1, \dots, Y_{T-1})$ y $Y = Y_T$,
+
+$$
+f(y_1, \dots, y_T) = f(y_1, \dots, y_{T-1})\; f(y_T \mid y_1, \dots, y_{T-1}),
+$$
+
+y repitiendo el mismo paso con $f(y_1, \dots, y_{T-1})$, luego con $f(y_1, \dots, y_{T-2})$, y así hasta llegar a $f(y_1)$ (inducción sobre $T$):
 
 $$
 f(y_1, \dots, y_T) = f(y_1)\, \prod_{t=2}^{T} f(y_t \mid y_1, \dots, y_{t-1}).
 $$
 
-Cada factor es la distribución del siguiente valor dado todo lo anterior: describir una serie completa equivale a describir, paso a paso, cómo se predice el siguiente valor.
+Cada factor es la distribución del siguiente valor dado todo lo anterior: describir una serie completa equivale a describir, paso a paso, cómo se predice el siguiente valor. Si las $Y_t$ fueran independientes, cada factor sería la marginal $f(y_t)$ y recuperaríamos el producto de marginales de los datos i.i.d.
 
-### 1.4.2 Esperanza, varianza, covarianza
+### 1.4.2 Esperanza, varianza y covarianza
 
 $$
 \mathbb{E}[Y] = \int y\, f_Y(y)\, dy, \qquad \mathbb{E}[g(X, Y)] = \iint g(x, y)\, f_{X,Y}(x, y)\, dx\, dy.
 $$
 
-La esperanza es **lineal**: $\mathbb{E}[aX + bY + c] = a\,\mathbb{E}[X] + b\,\mathbb{E}[Y] + c$, sin importar si $X$ y $Y$ son independientes.
+**Linealidad.** Para constantes $a, b, c$,
 
 $$
-\operatorname{Var}(Y) = \mathbb{E}\big[(Y - \mathbb{E}Y)^2\big] = \mathbb{E}[Y^2] - (\mathbb{E}Y)^2,
+\begin{aligned}
+\mathbb{E}[aX + bY + c] &= \iint (ax + by + c)\, f_{X,Y}\, dx\, dy \\
+&= a \int x \Big(\int f_{X,Y}\, dy\Big) dx + b \int y \Big(\int f_{X,Y}\, dx\Big) dy \\
+&\quad + c \iint f_{X,Y} \\
+&= a\,\mathbb{E}[X] + b\,\mathbb{E}[Y] + c,
+\end{aligned}
+$$
+
+usando que integrar la conjunta en una variable da la marginal de la otra y que la conjunta integra 1. No se usó independencia: la linealidad vale siempre.
+
+**Producto de independientes.** Si $X \perp Y$, la conjunta se factoriza y la integral doble se separa:
+
+$$
+\begin{aligned}
+\mathbb{E}[XY] &= \iint x\,y\, f_X(x) f_Y(y)\, dx\, dy \\
+&= \Big(\int x f_X(x)\, dx\Big)\Big(\int y f_Y(y)\, dy\Big) = \mathbb{E}[X]\,\mathbb{E}[Y].
+\end{aligned}
+$$
+
+**Varianza.** $\operatorname{Var}(Y) = \mathbb{E}\big[(Y - \mu)^2\big]$ con $\mu = \mathbb{E}[Y]$. Expandiendo el cuadrado y usando linealidad,
+
+$$
+\operatorname{Var}(Y) = \mathbb{E}[Y^2 - 2\mu Y + \mu^2] = \mathbb{E}[Y^2] - 2\mu\,\mathbb{E}[Y] + \mu^2 = \mathbb{E}[Y^2] - \mu^2.
+$$
+
+Además $\operatorname{Var}(aY + b) = \mathbb{E}\big[(aY + b - a\mu - b)^2\big] = a^2 \operatorname{Var}(Y)$: sumar una constante no cambia la dispersión y multiplicar escala la varianza al cuadrado.
+
+**Covarianza y correlación.** Con $\mu_X = \mathbb{E}[X]$ y $\mu_Y = \mathbb{E}[Y]$,
+
+$$
+\begin{aligned}
+\operatorname{Cov}(X, Y) &= \mathbb{E}\big[(X - \mu_X)(Y - \mu_Y)\big] \\
+&= \mathbb{E}[XY] - \mu_X\,\mathbb{E}[Y] - \mu_Y\,\mathbb{E}[X] + \mu_X \mu_Y \\
+&= \mathbb{E}[XY] - \mu_X \mu_Y,
+\end{aligned}
 $$
 
 $$
-\operatorname{Cov}(X, Y) = \mathbb{E}\big[(X - \mathbb{E}X)(Y - \mathbb{E}Y)\big] = \mathbb{E}[XY] - \mathbb{E}[X]\,\mathbb{E}[Y],
-\qquad
 \operatorname{Corr}(X, Y) = \frac{\operatorname{Cov}(X, Y)}{\sqrt{\operatorname{Var}(X)\operatorname{Var}(Y)}}.
 $$
 
+La covarianza es positiva cuando $X$ y $Y$ tienden a estar del mismo lado de sus medias, y negativa cuando tienden a estar en lados opuestos. Por el resultado anterior, **si $X \perp Y$ entonces $\operatorname{Cov}(X, Y) = 0$**.
+
 ![Nubes con distintas correlaciones](correlacion.png)
 
-Propiedades que usaremos sin volver a demostrarlas:
+**Bilinealidad.** Si $U = \sum_i a_i X_i$ y $V = \sum_j b_j Y_j$, entonces $U - \mathbb{E}U = \sum_i a_i (X_i - \mathbb{E}X_i)$ y lo mismo para $V$. Multiplicando las dos sumas y tomando esperanza término a término,
 
-1. **Bilinealidad:** $\operatorname{Cov}\big(\sum_i a_i X_i, \sum_j b_j Y_j\big) = \sum_i \sum_j a_i b_j \operatorname{Cov}(X_i, Y_j)$, y $\operatorname{Cov}(X, X) = \operatorname{Var}(X)$.
-2. **Varianza de una suma:** $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y) + 2\operatorname{Cov}(X, Y)$.
-3. **Cauchy–Schwarz:** $|\operatorname{Cov}(X, Y)| \le \sqrt{\operatorname{Var}(X)\operatorname{Var}(Y)}$, de donde $-1 \le \operatorname{Corr}(X, Y) \le 1$, con igualdad si y solo si $Y = a + bX$ casi seguramente.
-4. **Independencia implica covarianza cero, pero no al revés.** Si $X \sim \mathcal{N}(0, 1)$ y $Y = X^2$ (último panel), entonces $\operatorname{Cov}(X, Y) = \mathbb{E}[X^3] = 0$, aunque $Y$ es función de $X$. La covarianza solo mide dependencia **lineal**: que una serie no esté correlacionada con su pasado no significa que el pasado no sirva para predecirla.
+$$
+\begin{aligned}
+\operatorname{Cov}\Big(\sum_i a_i X_i, \sum_j b_j Y_j\Big) &= \sum_i \sum_j a_i b_j\, \mathbb{E}\big[(X_i - \mathbb{E}X_i)(Y_j - \mathbb{E}Y_j)\big] \\
+&= \sum_i \sum_j a_i b_j \operatorname{Cov}(X_i, Y_j).
+\end{aligned}
+$$
+
+**Varianza de una suma.** Como $\operatorname{Var}(U) = \operatorname{Cov}(U, U)$, la bilinealidad con $U = \sum_i a_i X_i$ da
+
+$$
+\begin{aligned}
+\operatorname{Var}\Big(\sum_i a_i X_i\Big) &= \sum_i \sum_j a_i a_j \operatorname{Cov}(X_i, X_j) \\
+&= \sum_i a_i^2 \operatorname{Var}(X_i) + 2 \sum_{i < j} a_i a_j \operatorname{Cov}(X_i, X_j).
+\end{aligned}
+$$
+
+En particular $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y) + 2\operatorname{Cov}(X, Y)$, y la varianza de una suma es la suma de las varianzas **solo** si las covarianzas son cero. Esta fórmula reaparece en el tema 1.5 para promediar valores de una serie.
+
+**Desigualdad de Cauchy–Schwarz.** $|\operatorname{Cov}(X, Y)| \le \sqrt{\operatorname{Var}(X)\operatorname{Var}(Y)}$, con igualdad si y solo si $Y = a + bX$ con probabilidad 1.
+
+*Demostración.* Si $\operatorname{Var}(X) = 0$, $X$ es constante, la covarianza es cero y no hay nada que probar. Si no, para todo $\lambda \in \mathbb{R}$ la varianza de $Y - \lambda X$ es no negativa:
+
+$$
+h(\lambda) = \operatorname{Var}(Y - \lambda X) = \operatorname{Var}(Y) - 2\lambda \operatorname{Cov}(X, Y) + \lambda^2 \operatorname{Var}(X) \ge 0.
+$$
+
+$h$ es una parábola en $\lambda$ que nunca es negativa, así que su discriminante no es positivo: $4\operatorname{Cov}(X, Y)^2 - 4\operatorname{Var}(X)\operatorname{Var}(Y) \le 0$, que es la desigualdad. Hay igualdad exactamente cuando la parábola toca el cero, es decir, cuando existe $\lambda^*$ con $\operatorname{Var}(Y - \lambda^* X) = 0$: entonces $Y - \lambda^* X$ es una constante $a$ y $Y = a + \lambda^* X$. $\blacksquare$
+
+Dividiendo entre $\sqrt{\operatorname{Var}(X)\operatorname{Var}(Y)}$ se obtiene $-1 \le \operatorname{Corr}(X, Y) \le 1$, con $\pm 1$ solo para relaciones lineales exactas. En la figura, la nube con correlación $+0.9$ está cerca de una recta creciente y la de $-0.6$, de una decreciente pero más dispersa.
+
+**Covarianza cero no implica independencia.** Sea $X \sim \mathcal{N}(0, 1)$ y $Y = X^2$ (último panel). Como la densidad normal es simétrica alrededor de 0, $\mathbb{E}[X] = 0$ y $\mathbb{E}[X^3] = \int x^3 \varphi(x)\, dx = 0$ (integrando impar). Entonces
+
+$$
+\operatorname{Cov}(X, Y) = \mathbb{E}[X \cdot X^2] - \mathbb{E}[X]\,\mathbb{E}[X^2] = \mathbb{E}[X^3] - 0 \cdot 1 = 0,
+$$
+
+aunque $Y$ es una función exacta de $X$: no son independientes, porque saber $X$ determina $Y$. La covarianza solo mide dependencia **lineal**: que una serie no esté correlacionada con su pasado no significa que el pasado no sirva para predecirla.
 
 ### 1.4.3 Vectores aleatorios y la matriz de covarianzas
 
-Para $\mathbf{Y} = (Y_1, \dots, Y_T)^\top$ definimos el vector de medias $\boldsymbol{\mu} = \mathbb{E}[\mathbf{Y}]$ y la matriz de covarianzas
+Para $\mathbf{Y} = (Y_1, \dots, Y_T)^\top$ definimos el vector de medias $\boldsymbol{\mu} = \mathbb{E}[\mathbf{Y}]$ (entrada por entrada) y la matriz de covarianzas
 
 $$
 \boldsymbol{\Sigma} = \operatorname{Cov}(\mathbf{Y}) = \mathbb{E}\big[(\mathbf{Y} - \boldsymbol{\mu})(\mathbf{Y} - \boldsymbol{\mu})^\top\big], \qquad \Sigma_{st} = \operatorname{Cov}(Y_s, Y_t).
 $$
 
-Para una matriz fija $A$ y vector fijo $\mathbf{b}$: $\mathbb{E}[A\mathbf{Y} + \mathbf{b}] = A\boldsymbol{\mu} + \mathbf{b}$ y $\operatorname{Cov}(A\mathbf{Y} + \mathbf{b}) = A \boldsymbol{\Sigma} A^\top$. En particular, para todo vector $\mathbf{a}$,
+En la diagonal están las varianzas, $\Sigma_{tt} = \operatorname{Var}(Y_t)$, y $\boldsymbol{\Sigma}$ es **simétrica** porque $\operatorname{Cov}(Y_s, Y_t) = \operatorname{Cov}(Y_t, Y_s)$.
+
+**Transformaciones lineales.** Sean $A$ una matriz fija $k \times T$ y $\mathbf{b} \in \mathbb{R}^k$. La entrada $i$ de $A\mathbf{Y} + \mathbf{b}$ es $\sum_t A_{it} Y_t + b_i$; por linealidad su esperanza es $\sum_t A_{it}\mu_t + b_i$, así que $\mathbb{E}[A\mathbf{Y} + \mathbf{b}] = A\boldsymbol{\mu} + \mathbf{b}$. Para la covarianza, $A\mathbf{Y} + \mathbf{b} - (A\boldsymbol{\mu} + \mathbf{b}) = A(\mathbf{Y} - \boldsymbol{\mu})$, y como $A$ es fija sale de la esperanza:
 
 $$
-0 \le \operatorname{Var}(\mathbf{a}^\top \mathbf{Y}) = \mathbf{a}^\top \boldsymbol{\Sigma}\, \mathbf{a},
+\begin{aligned}
+\operatorname{Cov}(A\mathbf{Y} + \mathbf{b}) &= \mathbb{E}\big[A(\mathbf{Y} - \boldsymbol{\mu})(\mathbf{Y} - \boldsymbol{\mu})^\top A^\top\big] \\
+&= A\, \mathbb{E}\big[(\mathbf{Y} - \boldsymbol{\mu})(\mathbf{Y} - \boldsymbol{\mu})^\top\big] A^\top = A \boldsymbol{\Sigma} A^\top.
+\end{aligned}
 $$
 
-es decir, **$\boldsymbol{\Sigma}$ es simétrica y semidefinida positiva**. No cualquier tabla de números simétrica puede ser una matriz de covarianzas: tiene que dar varianza no negativa a toda combinación lineal. La figura del tema 1.5 muestra la matriz $\boldsymbol{\Sigma}$ estimada del proceso simulado.
+**Semidefinida positiva.** Con $A = \mathbf{a}^\top$ (una sola fila), $\mathbf{a}^\top \mathbf{Y}$ es una variable aleatoria escalar y
 
-**Normal multivariada.** $\mathbf{Y} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ queda determinada por sus dos primeros momentos. Si partimos $\mathbf{Y} = (\mathbf{Y}_1, \mathbf{Y}_2)$ con bloques $\boldsymbol{\mu}_i$ y $\boldsymbol{\Sigma}_{ij}$, la condicional también es normal:
+$$
+0 \le \operatorname{Var}(\mathbf{a}^\top \mathbf{Y}) = \mathbf{a}^\top \boldsymbol{\Sigma}\, \mathbf{a} \qquad \text{para todo } \mathbf{a} \in \mathbb{R}^T.
+$$
+
+Es decir, **$\boldsymbol{\Sigma}$ es simétrica y semidefinida positiva**. Es la versión matricial de la fórmula de la varianza de una suma: $\mathbf{a}^\top \boldsymbol{\Sigma}\, \mathbf{a} = \sum_s \sum_t a_s a_t \Sigma_{st}$. No cualquier tabla simétrica de números puede ser una matriz de covarianzas. Por ejemplo, la matriz $2 \times 2$ con unos en la diagonal y $1.2$ fuera de ella daría, con $\mathbf{a} = (1, -1)^\top$, $\operatorname{Var}(Y_1 - Y_2) = 1 + 1 - 2(1.2) = -0.4 < 0$, imposible. (Equivalentemente, implicaría una correlación de $1.2$, que Cauchy–Schwarz prohíbe.)
+
+### 1.4.4 Normal multivariada y su condicional
+
+$\mathbf{Y} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$, con $\boldsymbol{\Sigma}$ invertible, tiene densidad
+
+$$
+f(\mathbf{y}) = (2\pi)^{-T/2} \det(\boldsymbol{\Sigma})^{-1/2} \exp\Big(-\tfrac{1}{2} (\mathbf{y} - \boldsymbol{\mu})^\top \boldsymbol{\Sigma}^{-1} (\mathbf{y} - \boldsymbol{\mu})\Big),
+$$
+
+así que queda determinada por sus dos primeros momentos. Usaremos dos propiedades:
+
+1. **Transformaciones lineales de normales son normales:** si $\mathbf{Y} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$, entonces $A\mathbf{Y} + \mathbf{b} \sim \mathcal{N}(A\boldsymbol{\mu} + \mathbf{b}, A\boldsymbol{\Sigma}A^\top)$; los parámetros salen de 1.4.3.
+2. **Para un vector normal, covarianza cero entre bloques implica independencia.** Si $\mathbf{Y} = (\mathbf{U}, \mathbf{V})$ y el bloque $\operatorname{Cov}(\mathbf{U}, \mathbf{V})$ es cero, $\boldsymbol{\Sigma}$ es diagonal por bloques, su inversa también y su determinante es el producto de los determinantes de los bloques. La forma cuadrática se separa, $(\mathbf{u} - \boldsymbol{\mu}_U)^\top \boldsymbol{\Sigma}_{UU}^{-1} (\mathbf{u} - \boldsymbol{\mu}_U) + (\mathbf{v} - \boldsymbol{\mu}_V)^\top \boldsymbol{\Sigma}_{VV}^{-1} (\mathbf{v} - \boldsymbol{\mu}_V)$, la exponencial de una suma es el producto de exponenciales y la densidad se factoriza como $f(\mathbf{u})\, f(\mathbf{v})$. Ojo: esto es especial de la normal; el ejemplo $Y = X^2$ muestra que en general no vale.
+
+**La condicional.** Partimos $\mathbf{Y} = (\mathbf{Y}_1, \mathbf{Y}_2)$ con medias $\boldsymbol{\mu}_1, \boldsymbol{\mu}_2$ y bloques $\boldsymbol{\Sigma}_{11}, \boldsymbol{\Sigma}_{12}, \boldsymbol{\Sigma}_{21} = \boldsymbol{\Sigma}_{12}^\top, \boldsymbol{\Sigma}_{22}$. Entonces
 
 $$
 \mathbf{Y}_2 \mid \mathbf{Y}_1 = \mathbf{y}_1 \;\sim\; \mathcal{N}\!\Big(\boldsymbol{\mu}_2 + \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}(\mathbf{y}_1 - \boldsymbol{\mu}_1),\;\; \boldsymbol{\Sigma}_{22} - \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}\Big).
 $$
 
+*Demostración.* Sea $B = \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}$ y definamos el residuo
+
+$$
+\boldsymbol{\varepsilon} = \mathbf{Y}_2 - \boldsymbol{\mu}_2 - B(\mathbf{Y}_1 - \boldsymbol{\mu}_1).
+$$
+
+*Paso 1: el residuo no está correlacionado con $\mathbf{Y}_1$.* Por bilinealidad,
+$\operatorname{Cov}(\boldsymbol{\varepsilon}, \mathbf{Y}_1) = \operatorname{Cov}(\mathbf{Y}_2, \mathbf{Y}_1) - B \operatorname{Cov}(\mathbf{Y}_1, \mathbf{Y}_1) = \boldsymbol{\Sigma}_{21} - \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{11} = \mathbf{0}.$
+
+*Paso 2: por lo tanto es independiente de $\mathbf{Y}_1$.* $(\mathbf{Y}_1, \boldsymbol{\varepsilon})$ es una transformación lineal de $\mathbf{Y}$, luego normal (propiedad 1), y sus bloques no están correlacionados, luego son independientes (propiedad 2). Además $\mathbb{E}[\boldsymbol{\varepsilon}] = \mathbf{0}$.
+
+*Paso 3: la varianza del residuo.* Por bilinealidad,
+
+$$
+\operatorname{Cov}(\boldsymbol{\varepsilon}) = \boldsymbol{\Sigma}_{22} - B\boldsymbol{\Sigma}_{12} - \boldsymbol{\Sigma}_{21}B^\top + B\boldsymbol{\Sigma}_{11}B^\top.
+$$
+
+Sustituyendo $B$, los tres últimos términos valen $\boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}$ cada uno (en el último, $\boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{11}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}$), con signos $-, -, +$:
+
+$$
+\operatorname{Cov}(\boldsymbol{\varepsilon}) = \boldsymbol{\Sigma}_{22} - \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}.
+$$
+
+*Paso 4: condicionar.* Despejando, $\mathbf{Y}_2 = \boldsymbol{\mu}_2 + B(\mathbf{Y}_1 - \boldsymbol{\mu}_1) + \boldsymbol{\varepsilon}$. Al fijar $\mathbf{Y}_1 = \mathbf{y}_1$, el primer sumando se vuelve constante y $\boldsymbol{\varepsilon}$, por ser independiente de $\mathbf{Y}_1$, conserva su distribución $\mathcal{N}(\mathbf{0}, \boldsymbol{\Sigma}_{22} - \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12})$. Una constante más una normal es normal con la media desplazada. $\blacksquare$
+
+**El caso bivariado.** Con $Y_1, Y_2$ escalares, desviaciones estándar $\sigma_1, \sigma_2$ y correlación $\rho$, se tiene $\Sigma_{21} = \rho\sigma_1\sigma_2$, $B = \rho\,\sigma_2/\sigma_1$ y
+
+$$
+Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\Big(\mu_2 + \rho\,\frac{\sigma_2}{\sigma_1}(y_1 - \mu_1),\;\; \sigma_2^2(1 - \rho^2)\Big).
+$$
+
 ![Normal bivariada y su condicional](normal_condicional.png)
 
-Léela como un pronóstico: si $\mathbf{Y}_1$ es el pasado observado y $\mathbf{Y}_2$ el futuro, la media condicional es **lineal en el pasado** (la recta roja) y la varianza condicional **no depende de lo observado** y nunca es mayor que la varianza marginal $\boldsymbol{\Sigma}_{22}$ (la curva roja es más angosta que la azul). Observar el pasado reduce la incertidumbre en la medida en que el pasado y el futuro estén correlacionados.
+Léela como un pronóstico, con $Y_1$ el pasado y $Y_2$ el futuro:
 
-### 1.4.4 Esperanza condicional
+- La **media condicional es lineal en el pasado**, con pendiente $\rho\,\sigma_2/\sigma_1$ (la recta roja).
+- La **varianza condicional no depende de lo observado** (la curva roja tiene el mismo ancho para todo $y_1$) y es la marginal multiplicada por $1 - \rho^2 \le 1$. En la figura $\rho = 0.8$: la varianza baja a $1 - 0.64 = 0.36$ de la marginal y la desviación estándar a $0.6$. En general, $\boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}$ es semidefinida positiva, así que la varianza condicional nunca supera a la marginal.
+
+Observar el pasado reduce la incertidumbre en la medida en que el pasado y el futuro estén correlacionados; si $\rho = 0$ no aprendemos nada.
+
+### 1.4.5 Esperanza condicional
 
 Para $(X, Y)$ con densidad conjunta, la esperanza de $Y$ dado $X = x$ es la media de la distribución condicional:
 
@@ -175,53 +358,151 @@ $$
 m(x) = \mathbb{E}[Y \mid X = x] = \int y\, f_{Y \mid X}(y \mid x)\, dy.
 $$
 
-La **esperanza condicional** $\mathbb{E}[Y \mid X] := m(X)$ es una **variable aleatoria**: una función de $X$. Sus propiedades clave (con $g$ cualquier función tal que las esperanzas existan):
+La **esperanza condicional** $\mathbb{E}[Y \mid X] := m(X)$ es una **variable aleatoria**: la función $m$ evaluada en $X$. Análogamente, la varianza condicional es $\operatorname{Var}(Y \mid X) = \mathbb{E}\big[(Y - m(X))^2 \mid X\big]$. Sus propiedades, con $g$ cualquier función tal que las esperanzas existan, y sus demostraciones:
 
-1. **Ley de la esperanza total (torre):** $\mathbb{E}\big[\mathbb{E}[Y \mid X]\big] = \mathbb{E}[Y]$.
-2. **Lo conocido sale:** $\mathbb{E}[g(X)\, Y \mid X] = g(X)\, \mathbb{E}[Y \mid X]$.
-3. **Independencia:** si $X \perp Y$, entonces $\mathbb{E}[Y \mid X] = \mathbb{E}[Y]$.
-4. **Ortogonalidad del error:** $\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])\, g(X)\big] = 0$. Se sigue de 1 y 2.
-5. **Ley de la varianza total:** $\operatorname{Var}(Y) = \mathbb{E}\big[\operatorname{Var}(Y \mid X)\big] + \operatorname{Var}\big(\mathbb{E}[Y \mid X]\big)$.
+**1. Ley de la esperanza total (torre):** $\mathbb{E}\big[\mathbb{E}[Y \mid X]\big] = \mathbb{E}[Y]$.
 
-La figura usa la temperatura de Melbourne: cada punto es un par (temperatura de ayer, temperatura de hoy) y la curva azul estima $m(x) = \mathbb{E}[Y_t \mid Y_{t-1} = x]$ promediando $y_t$ entre los días cuyo $y_{t-1}$ redondea a $x$.
+$$
+\begin{aligned}
+\mathbb{E}[m(X)] &= \int m(x)\, f_X(x)\, dx = \int \Big(\int y\, \frac{f_{X,Y}(x, y)}{f_X(x)}\, dy\Big) f_X(x)\, dx \\
+&= \iint y\, f_{X,Y}(x, y)\, dy\, dx = \mathbb{E}[Y].
+\end{aligned}
+$$
+
+Promediar los promedios condicionales, ponderando por la frecuencia de cada $x$, devuelve el promedio total.
+
+**2. Lo conocido sale:** $\mathbb{E}[g(X)\, Y \mid X] = g(X)\, \mathbb{E}[Y \mid X]$. Al condicionar en $X = x$, $g(x)$ es una constante:
+
+$$
+\begin{aligned}
+\mathbb{E}[g(X)\, Y \mid X = x] &= \int g(x)\, y\, f_{Y \mid X}(y \mid x)\, dy \\
+&= g(x) \int y\, f_{Y \mid X}(y \mid x)\, dy = g(x)\, m(x).
+\end{aligned}
+$$
+
+**3. Independencia:** si $X \perp Y$, entonces $f_{Y \mid X}(y \mid x) = f_Y(y)$ y $m(x) = \int y f_Y(y)\, dy = \mathbb{E}[Y]$ para todo $x$.
+
+**4. Ortogonalidad del error:** $\mathbb{E}\big[(Y - m(X))\, g(X)\big] = 0$. Por la torre y luego por la propiedad 2,
+
+$$
+\begin{aligned}
+\mathbb{E}\big[(Y - m(X))\, g(X)\big] &= \mathbb{E}\Big[\mathbb{E}\big[(Y - m(X))\, g(X) \mid X\big]\Big] \\
+&= \mathbb{E}\big[g(X)\, (m(X) - m(X))\big] = 0.
+\end{aligned}
+$$
+
+El error $Y - m(X)$ no está correlacionado con **ninguna** función de $X$: toda la información de $X$ que sirve para predecir $Y$ en media ya está en $m(X)$.
+
+**5. Ley de la varianza total:** $\operatorname{Var}(Y) = \mathbb{E}\big[\operatorname{Var}(Y \mid X)\big] + \operatorname{Var}\big(\mathbb{E}[Y \mid X]\big)$. Con $\mu = \mathbb{E}[Y]$, sumamos y restamos $m(X)$:
+
+$$
+\begin{aligned}
+\operatorname{Var}(Y) &= \mathbb{E}\big[(Y - m(X) + m(X) - \mu)^2\big] \\
+&= \mathbb{E}\big[(Y - m(X))^2\big] + 2\,\mathbb{E}\big[(Y - m(X))(m(X) - \mu)\big] \\
+&\quad + \mathbb{E}\big[(m(X) - \mu)^2\big].
+\end{aligned}
+$$
+
+El término cruzado es cero por ortogonalidad con $g(X) = m(X) - \mu$. El primero es $\mathbb{E}\big[\mathbb{E}[(Y - m(X))^2 \mid X]\big] = \mathbb{E}[\operatorname{Var}(Y \mid X)]$ por la torre. El último es $\operatorname{Var}(m(X))$, porque $\mathbb{E}[m(X)] = \mu$ por la torre. $\blacksquare$
+
+La varianza total se reparte en lo que $X$ **no** explica (la dispersión dentro de cada rebanada) más lo que $X$ **sí** explica (cuánto se mueve la media condicional). En la normal bivariada, $\operatorname{Var}(Y_2 \mid Y_1) = \sigma_2^2(1 - \rho^2)$ y $\operatorname{Var}(m(Y_1)) = \rho^2\sigma_2^2$, que suman $\sigma_2^2$.
+
+La figura usa la temperatura de Melbourne: cada punto es un par (temperatura de ayer, temperatura de hoy) y la curva azul estima $m(x) = \mathbb{E}[Y_t \mid Y_{t-1} = x]$ promediando $y_t$ entre los días cuyo $y_{t-1}$ redondea a $x$; es la versión muestral de la definición.
 
 ![Esperanza condicional estimada con datos de temperatura](condicional.png)
 
-**Teorema (la esperanza condicional es el mejor predictor cuadrático).** Si $\mathbb{E}[Y^2] < \infty$, entonces para toda función $g$ con $\mathbb{E}[g(X)^2] < \infty$,
+### 1.4.6 El mejor predictor cuadrático
+
+Antes del caso condicional, el caso sin información. Para una constante $c$, sumando y restando $\mu = \mathbb{E}[Y]$,
+
+$$
+\begin{aligned}
+\mathbb{E}\big[(Y - c)^2\big] &= \mathbb{E}\big[(Y - \mu)^2\big] + 2(\mu - c)\,\mathbb{E}[Y - \mu] + (\mu - c)^2 \\
+&= \operatorname{Var}(Y) + (\mu - c)^2,
+\end{aligned}
+$$
+
+porque $\mathbb{E}[Y - \mu] = 0$. Se minimiza en $c = \mu$: **la media es la mejor constante bajo pérdida cuadrática**, y el error mínimo es la varianza.
+
+**Teorema.** Si $\mathbb{E}[Y^2] < \infty$, entonces para toda función $g$ con $\mathbb{E}[g(X)^2] < \infty$,
 
 $$
 \mathbb{E}\big[(Y - g(X))^2\big] \;\ge\; \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big],
 $$
 
-con igualdad si y solo si $g(X) = \mathbb{E}[Y \mid X]$ casi seguramente.
+con igualdad si y solo si $g(X) = \mathbb{E}[Y \mid X]$ con probabilidad 1.
 
 *Demostración.* Sea $m(X) = \mathbb{E}[Y \mid X]$. Sumando y restando $m(X)$,
 
 $$
-\mathbb{E}\big[(Y - g(X))^2\big] = \mathbb{E}\big[(Y - m(X))^2\big] + 2\,\mathbb{E}\big[(Y - m(X))(m(X) - g(X))\big] + \mathbb{E}\big[(m(X) - g(X))^2\big].
+\begin{aligned}
+\mathbb{E}\big[(Y - g(X))^2\big] = \mathbb{E}\big[(Y - m(X))^2\big] &+ 2\,\mathbb{E}\big[(Y - m(X))(m(X) - g(X))\big] \\
+&+ \mathbb{E}\big[(m(X) - g(X))^2\big].
+\end{aligned}
 $$
 
-El término cruzado es cero por la propiedad 4, porque $m(X) - g(X)$ es función de $X$. El último término es no negativo y vale cero solo si $g(X) = m(X)$ c.s. $\blacksquare$
+El término cruzado es cero por ortogonalidad (propiedad 4), porque $m(X) - g(X)$ es una función de $X$. El último término es la esperanza de un cuadrado, no negativa, y vale cero solo si $g(X) = m(X)$ con probabilidad 1. $\blacksquare$
+
+Es el mismo argumento que para la constante, aplicado rebanada por rebanada: dentro de cada $X = x$, la mejor constante es la media de esa rebanada, $m(x)$.
 
 **Consecuencia para el curso.** Sea $Y_1, \dots, Y_T$ la información disponible al tiempo $T$. El **pronóstico puntual óptimo bajo pérdida cuadrática** a horizonte $h$ es
 
 $$
-\hat{y}_{T+h \mid T} = \mathbb{E}[Y_{T+h} \mid Y_1, \dots, Y_T].
+\hat{y}_{T+h \mid T} = \mathbb{E}[Y_{T+h} \mid Y_1, \dots, Y_T],
 $$
 
-Pronosticar bien es aproximar bien esta función del pasado. Dos lecturas de la figura: primero, la media condicional se aleja mucho de la media marginal (línea roja), así que saber lo que pasó ayer mejora el pronóstico de hoy; eso es precisamente la dependencia temporal. Segundo, la banda de cuantiles condicionales no es angosta: incluso conociendo el pasado queda incertidumbre irreducible, que un buen pronóstico debe comunicar.
+y su error cuadrático esperado es $\mathbb{E}[\operatorname{Var}(Y_{T+h} \mid Y_1, \dots, Y_T)]$. Pronosticar bien es aproximar bien esta función del pasado. Dos lecturas de la figura de Melbourne: primero, la media condicional se aleja mucho de la media marginal (línea roja), así que saber lo que pasó ayer mejora el pronóstico de hoy; eso es precisamente la dependencia temporal. Segundo, la banda de cuantiles condicionales no es angosta: incluso conociendo el pasado queda incertidumbre irreducible, el término $\mathbb{E}[\operatorname{Var}(Y \mid X)]$ de la varianza total, que un buen pronóstico debe comunicar.
 
-### 1.4.5 Cuantiles
+### 1.4.7 Más información, menor error
 
-La **función de distribución** de $Y$ es $F(y) = \mathbb{P}(Y \le y)$: no decreciente, continua por la derecha, con límites 0 y 1. Para $\tau \in (0, 1)$, el **cuantil** $\tau$ es
+En la temperatura de Melbourne podemos condicionar en el día anterior, en el mes o en ambos. Estimando cada esperanza condicional con promedios por celda (ayer redondeado a 1 °C, mes), el error cuadrático medio baja de 16.6 °C² (sin información: la media marginal) a 7.7 (mes), 6.5 (ayer) y 5.2 (ayer y mes). El panel derecho muestra por qué ayudan ambos: con la misma temperatura ayer, el pronóstico de hoy es más alto en enero que en julio.
+
+![Error cuadrático según la información](informacion.png)
+
+No es casualidad. **Torre generalizada:** $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$. En efecto, con $m(x, z) = \mathbb{E}[Y \mid X = x, Z = z]$,
+
+$$
+\begin{aligned}
+\mathbb{E}\big[m(X, Z) \mid X = x\big] &= \int m(x, z)\, f_{Z \mid X}(z \mid x)\, dz \\
+&= \iint y\, f_{Y \mid X, Z}(y \mid x, z)\, f_{Z \mid X}(z \mid x)\, dy\, dz \\
+&= \int y\, f_{Y \mid X}(y \mid x)\, dy,
+\end{aligned}
+$$
+
+porque $f_{Y \mid X, Z}\, f_{Z \mid X} = f_{Y, Z \mid X}$ (regla de la cadena condicionando en $x$) e integrar en $z$ deja $f_{Y \mid X}$.
+
+**Más información nunca empeora.** Cualquier función de $X$ es también una función de $(X, Z)$ que ignora $Z$. Aplicando el teorema anterior con $(X, Z)$ en lugar de $X$ y $g(X, Z) = \mathbb{E}[Y \mid X]$:
+
+$$
+\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big].
+$$
+
+Una advertencia: esto vale para las esperanzas verdaderas. Con estimaciones, condicionar en más variables parte los datos en celdas más pequeñas; con pocos datos por celda el promedio de la celda se ajusta al ruido y el error medido en la misma muestra es optimista. Es el mismo fenómeno del tema 1.2: un error medido con datos que el modelo ya vio subestima el error real.
+
+### 1.4.8 Cuantiles
+
+La **función de distribución** de $Y$ es $F(y) = \mathbb{P}(Y \le y)$: no decreciente, continua por la derecha, con límites 0 en $-\infty$ y 1 en $+\infty$. Para $\tau \in (0, 1)$, el **cuantil** $\tau$ es
 
 $$
 q_\tau = F^{-1}(\tau) := \inf\{\, y \in \mathbb{R} : F(y) \ge \tau \,\}.
 $$
 
-Con el ínfimo, $q_\tau$ está bien definido aunque $F$ tenga saltos (variables discretas, como la demanda en unidades) o tramos planos. Si $F$ es continua y estrictamente creciente, $q_\tau$ es simplemente la solución de $F(q) = \tau$. La mediana es $q_{0.5}$, y un intervalo de predicción al 80 % se construye con $[q_{0.1}, q_{0.9}]$, como la banda de la figura anterior.
+Dos hechos que se siguen de la definición:
+
+- **El ínfimo se alcanza: $F(q_\tau) \ge \tau$.** Hay puntos $y_n \downarrow q_\tau$ con $F(y_n) \ge \tau$, y por continuidad por la derecha $F(q_\tau) = \lim F(y_n) \ge \tau$.
+- **Por debajo del cuantil, $F(y) < \tau$.** Si $y < q_\tau$ y fuera $F(y) \ge \tau$, $y$ estaría en el conjunto y $q_\tau$ no sería su ínfimo.
+
+Así, $q_\tau$ está bien definido aunque $F$ tenga saltos (variables discretas, como la demanda en unidades) o tramos planos. Si $F$ es continua y estrictamente creciente, $q_\tau$ es simplemente la única solución de $F(q) = \tau$. La mediana es $q_{0.5}$, y un intervalo de predicción al 80 % se construye con $[q_{0.1}, q_{0.9}]$: contiene la observación con probabilidad $F(q_{0.9}) - F(q_{0.1}) = 0.8$ cuando $F$ es continua.
 
 ![Distribución empírica y pérdida asimétrica](cuantiles.png)
+
+En el panel izquierdo, la función de distribución empírica de la temperatura mínima, $\hat F(y) = \frac{1}{n}\#\{i : y_i \le y\}$, con sus cuantiles 0.1, 0.5 y 0.9: se leen yendo de $\tau$ en el eje vertical hasta la curva y bajando al eje horizontal.
+
+**Cuantiles que cambian con el mes.** Como con la media, podemos condicionar: los cuantiles de la temperatura en cada mes son cuantiles de la distribución condicional. La distribución cambia de posición **y** de ancho a lo largo del año: el invierno es más estrecho que el verano, y la media y la mediana casi coinciden porque cada mes es aproximadamente simétrico. Un intervalo de predicción honesto debe cambiar de ancho con el mes.
+
+![Cuantiles por mes](cuantiles_mes.png)
+
+### 1.4.9 La pérdida que minimiza cada cuantil
 
 Así como la media es el minimizador de la pérdida cuadrática, cada cuantil minimiza una pérdida. Para $\tau \in (0, 1)$ define la pérdida asimétrica
 
@@ -229,97 +510,98 @@ $$
 \rho_\tau(u) = \begin{cases} \tau\, u & u \ge 0, \\ (\tau - 1)\, u & u < 0, \end{cases}
 $$
 
-que castiga quedarse corto ($u = y - q > 0$) con peso $\tau$ y pasarse con peso $1 - \tau$ (panel derecho). Entonces
+que castiga quedarse corto ($u = y - q > 0$) con peso $\tau$ y pasarse con peso $1 - \tau$ (panel derecho de la figura de cuantiles). Es no negativa, lineal a trozos y con un quiebre en 0.
+
+**Teorema.** Si $Y$ tiene densidad $f$ y $\mathbb{E}|Y| < \infty$, entonces $q_\tau$ minimiza $L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big]$.
+
+*Demostración.* Partimos la esperanza según el signo de $Y - q$:
 
 $$
-q_\tau \in \arg\min_{q \in \mathbb{R}} \; \mathbb{E}\big[\rho_\tau(Y - q)\big].
+L(q) = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy.
 $$
 
-*Idea de la demostración.* Si $Y$ tiene densidad, derivando bajo la integral, $\frac{d}{dq}\mathbb{E}[\rho_\tau(Y - q)] = -\tau\,(1 - F(q)) + (1 - \tau)\, F(q) = F(q) - \tau$, que se anula en $F(q) = \tau$; la función es convexa en $q$, así que ese punto es un mínimo. $\blacksquare$
-
-Con $\tau = 1/2$, $\rho_{1/2}(u) = |u|/2$: **la mediana minimiza el error absoluto esperado**. La moraleja es que **el pronóstico "correcto" depende de la pérdida**: con pérdida cuadrática conviene la media condicional; con absoluta, la mediana; si quedarse corto cuesta distinto que pasarse, un cuantil.
-
-### 1.4.6 Más información, menor error
-
-En la temperatura de Melbourne podemos condicionar en el día anterior, en el mes o en ambos. Estimando cada esperanza condicional con promedios por celda (ayer redondeado a 1 °C, mes), el error cuadrático medio baja de 16.6 °C² (sin información: la media marginal) a 7.7 (mes), 6.5 (ayer) y 5.2 (ayer y mes).
-
-![Error cuadrático según la información](informacion.png)
-
-No es casualidad. Si $g(X)$ es función de $X$, también es función de $(X, Z)$, así que el teorema del mejor predictor implica
+Derivamos cada integral respecto de $q$ con la regla de Leibniz, $\frac{d}{dq}\int_{q}^{\infty} h(y, q)\, dy = -h(q, q) + \int_q^\infty \partial_q h(y, q)\, dy$ (y análogamente para el límite superior). Los términos de frontera valen cero porque los integrandos se anulan en $y = q$; quedan las derivadas de los integrandos, $-f(y)$ y $+f(y)$:
 
 $$
-\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big],
+\begin{aligned}
+L'(q) &= -\tau \int_q^\infty f(y)\, dy + (1 - \tau)\int_{-\infty}^q f(y)\, dy \\
+&= -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau.
+\end{aligned}
 $$
 
-y la propiedad de torre se generaliza a $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$. Una advertencia: esto vale para las esperanzas verdaderas. Con estimaciones, celdas con pocos datos hacen que el error medido en la misma muestra sea optimista.
+Como $L'(q) = F(q) - \tau$ es no decreciente, $L$ es convexa (si $f$ es continua, $L''(q) = f(q) \ge 0$). Una función convexa alcanza su mínimo donde la derivada cambia de signo: $L'(q) < 0$ para $q < q_\tau$ y $L'(q) \ge 0$ para $q \ge q_\tau$, por los dos hechos de 1.4.8. Así que $q_\tau$ es un minimizador. $\blacksquare$
 
-### 1.4.7 Derivación de la normal bivariada condicional
+La lectura intuitiva: mover el pronóstico un poco hacia arriba reduce la pérdida por quedarse corto en las observaciones de arriba (que tienen probabilidad $1 - F(q)$, cada una con peso $\tau$) y la aumenta en las de abajo (probabilidad $F(q)$, peso $1 - \tau$). En el óptimo ambos efectos se equilibran: $\tau(1 - F(q)) = (1 - \tau)F(q)$, es decir, $F(q) = \tau$.
 
-Sea $(Y_1, Y_2)$ normal bivariada, $\beta = \Sigma_{21}/\Sigma_{11}$ y $\varepsilon = Y_2 - \mu_2 - \beta (Y_1 - \mu_1)$.
-
-1. $\operatorname{Cov}(\varepsilon, Y_1) = \Sigma_{21} - \beta\,\Sigma_{11} = 0$.
-2. $(\varepsilon, Y_1)$ es una transformación lineal de un vector normal, así que es normal conjunta; para vectores normales, covarianza cero **implica** independencia.
-3. $\operatorname{Var}(\varepsilon) = \Sigma_{22} - 2\beta\Sigma_{21} + \beta^2\Sigma_{11} = \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}$.
-
-Como $Y_2 = \mu_2 + \beta(Y_1 - \mu_1) + \varepsilon$ con $\varepsilon$ independiente de $Y_1$, condicionar en $Y_1 = y_1$ solo fija el primer término:
-
-$$
-Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\big(\mu_2 + \beta(y_1 - \mu_1),\; \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}\big). \qquad \blacksquare
-$$
-
-En la figura de la sección 1.4.3, $\beta$ es la pendiente de la recta roja y $\sqrt{\operatorname{Var}(\varepsilon)}$ el ancho de la curva roja, el mismo para todo $y_1$.
-
-### 1.4.8 Cuantiles que cambian con el mes
-
-En datos reales el ancho de la distribución condicional sí puede cambiar. Por mes, la temperatura mínima de Melbourne cambia de posición y de dispersión: el invierno es más estrecho que el verano, y la media y la mediana casi coinciden.
-
-![Cuantiles por mes](cuantiles_mes.png)
-
-### 1.4.9 Derivación completa: cada cuantil minimiza $\rho_\tau$
-
-$$
-L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big] = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy.
-$$
-
-Por la regla de Leibniz, los términos de frontera valen cero porque el integrando se anula en $y = q$:
-
-$$
-L'(q) = -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau, \qquad L''(q) = f(q) \ge 0.
-$$
-
-$L$ es convexa y $L'(q_\tau) = 0$, así que $q_\tau$ es un mínimo. $\blacksquare$ La verificación numérica con la temperatura de Melbourne: la pérdida promedio de un pronóstico constante $q$ se minimiza en el cuantil empírico correspondiente, y las pérdidas cuadrática y absoluta en la media y la mediana.
+Con $\tau = 1/2$, $\rho_{1/2}(u) = |u|/2$: **la mediana minimiza el error absoluto esperado**. La verificación numérica con la temperatura de Melbourne: la pérdida promedio $\frac{1}{n}\sum_i \rho_\tau(y_i - q)$ de un pronóstico constante $q$ se minimiza en el cuantil empírico correspondiente (líneas punteadas), y las pérdidas cuadrática y absoluta en la media y la mediana.
 
 ![Pérdidas promedio contra el pronóstico constante](perdidas.png)
 
+La moraleja es que **el pronóstico "correcto" depende de la pérdida**: con pérdida cuadrática conviene la media condicional; con absoluta, la mediana; si quedarse corto cuesta distinto que pasarse, un cuantil. Si quedarse corto cuesta $c_1$ por unidad y pasarse $c_2$, la pérdida es proporcional a $\rho_\tau$ con $\tau = c_1/(c_1 + c_2)$.
+
 ## Tema 1.5 Momentos de un proceso
 
-Aplicando las definiciones anteriores a cada $Y_t$ y a cada par $(Y_s, Y_t)$ obtenemos las funciones que describen un proceso hasta segundo orden:
+Aplicando las definiciones del tema 1.4 a cada $Y_t$ y a cada par $(Y_s, Y_t)$ obtenemos las funciones que describen un proceso hasta segundo orden:
 
 $$
 \mu_t = \mathbb{E}[Y_t], \qquad \gamma(s, t) = \operatorname{Cov}(Y_s, Y_t), \qquad \rho(s, t) = \frac{\gamma(s, t)}{\sqrt{\gamma(s, s)\, \gamma(t, t)}}.
 $$
 
-$\mu_t$ es la **función de medias** y $\gamma$ la **función de autocovarianza**. El prefijo "auto" indica que medimos la covarianza de la serie consigo misma en dos instantes. Por 1.4.3, para todo $t_1, \dots, t_k$ la matriz $\big[\gamma(t_i, t_j)\big]_{i,j}$ es semidefinida positiva.
+$\mu_t$ es la **función de medias** y $\gamma$ la **función de autocovarianza**. El prefijo "auto" indica que medimos la covarianza de la serie consigo misma en dos instantes. Por 1.4.3, $\gamma$ es simétrica, $\gamma(t, t) = \operatorname{Var}(Y_t)$, y para cualesquiera $t_1, \dots, t_k$ la matriz $\big[\gamma(t_i, t_j)\big]_{i,j}$ es semidefinida positiva.
+
+### 1.5.1 Momentos del proceso simulado
+
+Para el proceso de las figuras, $Y_t = \sum_{j=1}^{t} \varepsilon_j$ con $\varepsilon_j$ i.i.d. $\mathcal{N}(0, 1)$:
+
+- **Media:** por linealidad, $\mu_t = \sum_{j=1}^t \mathbb{E}[\varepsilon_j] = 0$ para todo $t$.
+- **Autocovarianza:** por bilinealidad, con $s \le t$,
+
+$$
+\gamma(s, t) = \operatorname{Cov}\Big(\sum_{i=1}^{s} \varepsilon_i, \sum_{j=1}^{t} \varepsilon_j\Big) = \sum_{i=1}^{s} \sum_{j=1}^{t} \operatorname{Cov}(\varepsilon_i, \varepsilon_j) = \sum_{i=1}^{s} \operatorname{Var}(\varepsilon_i) = s,
+$$
+
+porque $\operatorname{Cov}(\varepsilon_i, \varepsilon_j) = 0$ si $i \ne j$ y solo sobreviven los $s$ pares $i = j \le s$. En general, $\gamma(s, t) = \min(s, t)$.
+- **Varianza y correlación:** $\operatorname{Var}(Y_t) = \gamma(t, t) = t$ y $\rho(s, t) = \min(s, t)/\sqrt{st} = \sqrt{s/t}$ para $s \le t$.
 
 ![Media, banda y covarianzas entre instantes del proceso simulado](momentos.png)
 
-En el proceso simulado, $\hat\mu_t$ se mantiene en cero pero la banda $\pm 2\sqrt{\hat\gamma(t, t)}$ se abre con $t$, y la matriz $\hat\gamma(s, t)$ cambia según dónde estemos, no solo según la distancia entre $s$ y $t$. Aquí pudimos estimarlas porque simulamos 300 realizaciones; con una sola realización, si $\mu_t$ y $\gamma(s, t)$ dependen de $s$ y $t$ libremente, no hay forma de estimarlas. La semana 2 estudia la condición que lo hace posible.
+La figura confirma las fórmulas con 300 realizaciones: $\hat\mu_t$ se mantiene en cero, la banda $\pm 2\sqrt{\hat\gamma(t, t)} \approx \pm 2\sqrt{t}$ se abre con $t$, y el mapa de calor de $\hat\gamma(s, t)$ es $\min(s, t)$: crece al alejarse del origen aunque $|s - t|$ sea el mismo. Por ejemplo, $\rho(30, 80) = \sqrt{30/80} \approx 0.61$, la inclinación de la nube $(Y_{t_1}, Y_{t_2})$ del tema 1.3. Aquí pudimos estimar $\mu_t$ y $\gamma(s, t)$ porque tenemos muchas realizaciones; con una sola, si dependen de $s$ y $t$ libremente, no hay forma de estimarlas. La semana 2 estudia la condición que lo hace posible.
 
-### 1.5.1 Promediar variables dependientes
+### 1.5.2 Promediar variables dependientes
 
-Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada, y por bilinealidad
+Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada por linealidad, y por la varianza de una suma (1.4.2) con $a_t = 1/T$,
 
 $$
-\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t).
+\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \gamma(s, t).
 $$
 
-Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales y recuperamos $\operatorname{Var}(\bar{Y}) = \sigma^2 / T$: la ley de los grandes números y el $\sqrt{T}$ de los intervalos de confianza. Con dependencia, los $T^2 - T$ términos fuera de la diagonal no desaparecen. Si las covarianzas son positivas (lo usual en series económicas), la media muestral es **menos precisa** de lo que sugiere $\sigma^2/T$; si no decaen al alejarse $s$ de $t$, $\operatorname{Var}(\bar{Y})$ puede no tender a cero y promediar en el tiempo deja de aprender sobre $\mu$.
+**Caso independiente.** Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales: $\operatorname{Var}(\bar{Y}) = T\sigma^2/T^2 = \sigma^2 / T$. Es la base de la ley de los grandes números y del $\sqrt{T}$ en los intervalos de confianza.
+
+**Covarianzas que decaen.** La serie dependiente de la figura se simuló con varianza 1 y $\gamma(s, t) = \phi^{|s - t|}$, $\phi = 0.8$: valores cercanos se parecen y la covarianza se desvanece con la distancia. Agrupando los pares por distancia $h = |s - t|$ (hay $T$ pares con $h = 0$ y $2(T - h)$ pares con distancia $h \ge 1$),
+
+$$
+\operatorname{Var}(\bar{Y}) = \frac{1}{T^2}\Big[T + 2\sum_{h=1}^{T-1} (T - h)\,\phi^h\Big] \approx \frac{1}{T}\Big[1 + 2\sum_{h=1}^{\infty} \phi^h\Big] = \frac{1}{T} \cdot \frac{1 + \phi}{1 - \phi},
+$$
+
+donde la aproximación vale para $T$ grande (los pesos $(T - h)/T$ tienden a 1) y usamos la serie geométrica $\sum_{h \ge 1}\phi^h = \phi/(1 - \phi)$. Con $\phi = 0.8$ el factor es $1.8/0.2 = 9$: la varianza de $\bar Y$ es nueve veces la del caso independiente y su desviación estándar tres veces mayor. Con $T = 100$ la suma exacta da $0.086$, desviación estándar $0.29$ contra $0.10$: es lo que muestra el histograma.
 
 ![Media muestral con y sin dependencia](promedio.png)
 
-La figura simula dos procesos con la misma media 0 y varianza 1 en cada instante; en uno los valores son independientes y en el otro cada valor se parece al anterior. Con $T = 100$ la media muestral del segundo es unas tres veces más dispersa (en desviación estándar). La dependencia estorba al promediar, pero es justo lo que ayuda a pronosticar.
+Dicho de otro modo, 100 observaciones dependientes informan sobre $\mu$ lo mismo que unas $100/9 \approx 11$ independientes. La dependencia estorba al promediar, pero es justo lo que ayuda a pronosticar.
 
-## Tema 1.6 Formato panel: `unique_id`, `ds`, `y`
+**Covarianzas que no decaen.** En el proceso simulado de 1.5.1, $\gamma(s, t) = \min(s, t)$ no se desvanece. Contando cuántos pares tienen $\min(s, t) = k$ (son $2(T - k) + 1$),
+
+$$
+\begin{aligned}
+\sum_{s=1}^{T}\sum_{t=1}^{T} \min(s, t) &= \sum_{k=1}^{T} k\,\big(2(T - k) + 1\big) \\
+&= (2T + 1)\frac{T(T+1)}{2} - 2\,\frac{T(T+1)(2T+1)}{6} \\
+&= \frac{T(T+1)(2T+1)}{6},
+\end{aligned}
+$$
+
+así que $\operatorname{Var}(\bar Y) = \frac{(T+1)(2T+1)}{6T} \approx T/3$, que **crece** con $T$. Promediar más tiempo no aprende nada sobre la media: la regularidad que pedirá la semana 2 es justamente la que evita esto.
+
+## Tema 1.6 Formato panel
 
 En la práctica casi nunca se pronostica una sola serie: una cadena de tiendas pronostica cada producto en cada sucursal; un operador eléctrico, cada nodo de la red. A esa colección de series la llamamos **panel**. Las librerías que usaremos en el curso reciben el panel en **formato largo** con tres columnas:
 
@@ -419,7 +701,7 @@ El laboratorio de esta semana es de preparación: entorno de trabajo con `uv` (P
 
 ## Para pensar
 
-- Si mezclas al azar el orden de las filas de la serie de temperatura, ¿qué cambia en la figura de la sección 1.4.4? ¿Qué se conserva?
+- Si mezclas al azar el orden de las filas de la serie de temperatura, ¿qué cambia en la figura de la sección 1.4.5? ¿Qué se conserva?
 - ¿Por qué la amplitud estacional de los pasajeros aéreos crece con el nivel?
 - Piensa en una serie de tu trabajo. ¿Qué es $\omega$? ¿Tiene sentido imaginar "otra realización"?
 - ¿En qué situación de negocio te importaría más no quedarte corto que pasarte? ¿Qué cuantil pronosticarías?
