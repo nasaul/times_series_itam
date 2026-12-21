@@ -34,6 +34,12 @@ Al mirar una serie buscamos, primero, cuatro rasgos. No son excluyentes: los pas
 
 ![Cambio de régimen: CO₂ per cápita en México](regimen.png)
 
+### 1.1.2 Componentes que interactúan
+
+Los componentes no siempre se suman sin más. En los pasajeros aéreos la amplitud del patrón anual (máximo menos mínimo de cada año) crece casi en proporción al nivel de la serie.
+
+![Pasajeros: amplitud estacional contra nivel](interaccion.png)
+
 ## Tema 1.2 Por qué no es aprendizaje de máquina tradicional
 
 En ML tradicional suponemos que las filas $(x_i, y_i)$ son **independientes e idénticamente distribuidas** (i.i.d.). Ese supuesto es el que justifica partir los datos al azar en entrenamiento, calibración y prueba. En una serie de tiempo falla por partida doble: las observaciones no son independientes (hay dependencia temporal) y frecuentemente tampoco idénticamente distribuidas (la media o la varianza cambian con el tiempo, como en los componentes de arriba).
@@ -233,6 +239,58 @@ $$
 
 Con $\tau = 1/2$, $\rho_{1/2}(u) = |u|/2$: **la mediana minimiza el error absoluto esperado**. La moraleja es que **el pronóstico "correcto" depende de la pérdida**: con pérdida cuadrática conviene la media condicional; con absoluta, la mediana; si quedarse corto cuesta distinto que pasarse, un cuantil.
 
+### 1.4.6 Más información, menor error
+
+En la temperatura de Melbourne podemos condicionar en el día anterior, en el mes o en ambos. Estimando cada esperanza condicional con promedios por celda (ayer redondeado a 1 °C, mes), el error cuadrático medio baja de 16.6 °C² (sin información: la media marginal) a 7.7 (mes), 6.5 (ayer) y 5.2 (ayer y mes).
+
+![Error cuadrático según la información](informacion.png)
+
+No es casualidad. Si $g(X)$ es función de $X$, también es función de $(X, Z)$, así que el teorema del mejor predictor implica
+
+$$
+\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big],
+$$
+
+y la propiedad de torre se generaliza a $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$. Una advertencia: esto vale para las esperanzas verdaderas. Con estimaciones, celdas con pocos datos hacen que el error medido en la misma muestra sea optimista.
+
+### 1.4.7 Derivación de la normal bivariada condicional
+
+Sea $(Y_1, Y_2)$ normal bivariada, $\beta = \Sigma_{21}/\Sigma_{11}$ y $\varepsilon = Y_2 - \mu_2 - \beta (Y_1 - \mu_1)$.
+
+1. $\operatorname{Cov}(\varepsilon, Y_1) = \Sigma_{21} - \beta\,\Sigma_{11} = 0$.
+2. $(\varepsilon, Y_1)$ es una transformación lineal de un vector normal, así que es normal conjunta; para vectores normales, covarianza cero **implica** independencia.
+3. $\operatorname{Var}(\varepsilon) = \Sigma_{22} - 2\beta\Sigma_{21} + \beta^2\Sigma_{11} = \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}$.
+
+Como $Y_2 = \mu_2 + \beta(Y_1 - \mu_1) + \varepsilon$ con $\varepsilon$ independiente de $Y_1$, condicionar en $Y_1 = y_1$ solo fija el primer término:
+
+$$
+Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\big(\mu_2 + \beta(y_1 - \mu_1),\; \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}\big). \qquad \blacksquare
+$$
+
+En la figura de la sección 1.4.3, $\beta$ es la pendiente de la recta roja y $\sqrt{\operatorname{Var}(\varepsilon)}$ el ancho de la curva roja, el mismo para todo $y_1$.
+
+### 1.4.8 Cuantiles que cambian con el mes
+
+En datos reales el ancho de la distribución condicional sí puede cambiar. Por mes, la temperatura mínima de Melbourne cambia de posición y de dispersión: el invierno es más estrecho que el verano, y la media y la mediana casi coinciden.
+
+![Cuantiles por mes](cuantiles_mes.png)
+
+### 1.4.9 Derivación completa: cada cuantil minimiza $\rho_\tau$
+
+$$
+L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big] = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy.
+$$
+
+Por la regla de Leibniz, los términos de frontera valen cero porque el integrando se anula en $y = q$:
+
+$$
+L'(q) = -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau, \qquad L''(q) = f(q) \ge 0.
+$$
+
+$L$ es convexa y $L'(q_\tau) = 0$, así que $q_\tau$ es un mínimo. $\blacksquare$ La verificación numérica con la temperatura de Melbourne: la pérdida promedio de un pronóstico constante $q$ se minimiza en el cuantil empírico correspondiente, y las pérdidas cuadrática y absoluta en la media y la mediana.
+
+![Pérdidas promedio contra el pronóstico constante](perdidas.png)
+
 ## Tema 1.5 Momentos de un proceso
 
 Aplicando las definiciones anteriores a cada $Y_t$ y a cada par $(Y_s, Y_t)$ obtenemos las funciones que describen un proceso hasta segundo orden:
@@ -246,6 +304,20 @@ $\mu_t$ es la **función de medias** y $\gamma$ la **función de autocovarianza*
 ![Media, banda y covarianzas entre instantes del proceso simulado](momentos.png)
 
 En el proceso simulado, $\hat\mu_t$ se mantiene en cero pero la banda $\pm 2\sqrt{\hat\gamma(t, t)}$ se abre con $t$, y la matriz $\hat\gamma(s, t)$ cambia según dónde estemos, no solo según la distancia entre $s$ y $t$. Aquí pudimos estimarlas porque simulamos 300 realizaciones; con una sola realización, si $\mu_t$ y $\gamma(s, t)$ dependen de $s$ y $t$ libremente, no hay forma de estimarlas. La semana 2 estudia la condición que lo hace posible.
+
+### 1.5.1 Promediar variables dependientes
+
+Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada, y por bilinealidad
+
+$$
+\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t).
+$$
+
+Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales y recuperamos $\operatorname{Var}(\bar{Y}) = \sigma^2 / T$: la ley de los grandes números y el $\sqrt{T}$ de los intervalos de confianza. Con dependencia, los $T^2 - T$ términos fuera de la diagonal no desaparecen. Si las covarianzas son positivas (lo usual en series económicas), la media muestral es **menos precisa** de lo que sugiere $\sigma^2/T$; si no decaen al alejarse $s$ de $t$, $\operatorname{Var}(\bar{Y})$ puede no tender a cero y promediar en el tiempo deja de aprender sobre $\mu$.
+
+![Media muestral con y sin dependencia](promedio.png)
+
+La figura simula dos procesos con la misma media 0 y varianza 1 en cada instante; en uno los valores son independientes y en el otro cada valor se parece al anterior. Con $T = 100$ la media muestral del segundo es unas tres veces más dispersa (en desviación estándar). La dependencia estorba al promediar, pero es justo lo que ayuda a pronosticar.
 
 ## Tema 1.6 Formato panel: `unique_id`, `ds`, `y`
 
@@ -307,6 +379,28 @@ Detalles que causan errores silenciosos:
 
 ¿Por qué largo? Porque escala a miles de series de distinta longitud con el mismo código: agregar una serie es agregar filas, no columnas.
 
+### 1.6.1 Huecos reales
+
+Antes de analizar una serie hay que revisar que esté completa. El archivo de Melbourne tiene 3650 filas para 3652 días: faltan el 31 de diciembre de 1984 y el de 1988. Se detecta comparando contra la rejilla completa de fechas:
+
+```python
+completas = pl.DataFrame({"Date": pl.date_range(df["Date"].min(), df["Date"].max(), "1d", eager=True)})
+faltan = completas.join(df, on="Date", how="anti")   # 1984-12-31 y 1988-12-31
+```
+
+![Fechas faltantes en Melbourne](huecos.png)
+
+### 1.6.2 Ancho y largo
+
+La misma información cabe en dos formas. `pivot` pasa de largo a ancho y `unpivot` regresa:
+
+```python
+ancho = panel.pivot(on="unique_id", index="ds", values="y")
+largo = ancho.unpivot(index="ds", variable_name="unique_id", value_name="y")
+```
+
+![Formato ancho y largo](ancho_largo.png)
+
 ## Tema 1.7 El arco del curso
 
 | Bloque | Semanas | Pregunta |
@@ -329,108 +423,6 @@ El laboratorio de esta semana es de preparación: entorno de trabajo con `uv` (P
 - ¿Por qué la amplitud estacional de los pasajeros aéreos crece con el nivel?
 - Piensa en una serie de tu trabajo. ¿Qué es $\omega$? ¿Tiene sentido imaginar "otra realización"?
 - ¿En qué situación de negocio te importaría más no quedarte corto que pasarte? ¿Qué cuantil pronosticarías?
-
-## Material extra
-
-Para cuando sobra tiempo en clase o para estudiar por tu cuenta: profundiza lo anterior sin adelantar temas de otras semanas.
-
-### Tema 1.8 Más sobre esperanza condicional y cuantiles
-
-#### 1.8.1 Promediar variables dependientes
-
-Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada, y por bilinealidad
-
-$$
-\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t).
-$$
-
-Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales y recuperamos $\operatorname{Var}(\bar{Y}) = \sigma^2 / T$: la ley de los grandes números y el $\sqrt{T}$ de los intervalos de confianza. Con dependencia, los $T^2 - T$ términos fuera de la diagonal no desaparecen. Si las covarianzas son positivas (lo usual en series económicas), la media muestral es **menos precisa** de lo que sugiere $\sigma^2/T$; si no decaen al alejarse $s$ de $t$, $\operatorname{Var}(\bar{Y})$ puede no tender a cero y promediar en el tiempo deja de aprender sobre $\mu$.
-
-![Media muestral con y sin dependencia](promedio.png)
-
-La figura simula dos procesos con la misma media 0 y varianza 1 en cada instante; en uno los valores son independientes y en el otro cada valor se parece al anterior. Con $T = 100$ la media muestral del segundo es unas tres veces más dispersa (en desviación estándar). La dependencia estorba al promediar, pero es justo lo que ayuda a pronosticar.
-
-#### 1.8.2 Más información, menor error
-
-En la temperatura de Melbourne podemos condicionar en el día anterior, en el mes o en ambos. Estimando cada esperanza condicional con promedios por celda (ayer redondeado a 1 °C, mes), el error cuadrático medio baja de 16.6 °C² (sin información: la media marginal) a 7.7 (mes), 6.5 (ayer) y 5.2 (ayer y mes).
-
-![Error cuadrático según la información](extra_informacion.png)
-
-No es casualidad. Si $g(X)$ es función de $X$, también es función de $(X, Z)$, así que el teorema del mejor predictor implica
-
-$$
-\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big],
-$$
-
-y la propiedad de torre se generaliza a $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$. Una advertencia: esto vale para las esperanzas verdaderas. Con estimaciones, celdas con pocos datos hacen que el error medido en la misma muestra sea optimista.
-
-#### 1.8.3 Derivación de la normal bivariada condicional
-
-Sea $(Y_1, Y_2)$ normal bivariada, $\beta = \Sigma_{21}/\Sigma_{11}$ y $\varepsilon = Y_2 - \mu_2 - \beta (Y_1 - \mu_1)$.
-
-1. $\operatorname{Cov}(\varepsilon, Y_1) = \Sigma_{21} - \beta\,\Sigma_{11} = 0$.
-2. $(\varepsilon, Y_1)$ es una transformación lineal de un vector normal, así que es normal conjunta; para vectores normales, covarianza cero **implica** independencia.
-3. $\operatorname{Var}(\varepsilon) = \Sigma_{22} - 2\beta\Sigma_{21} + \beta^2\Sigma_{11} = \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}$.
-
-Como $Y_2 = \mu_2 + \beta(Y_1 - \mu_1) + \varepsilon$ con $\varepsilon$ independiente de $Y_1$, condicionar en $Y_1 = y_1$ solo fija el primer término:
-
-$$
-Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\big(\mu_2 + \beta(y_1 - \mu_1),\; \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}\big). \qquad \blacksquare
-$$
-
-En la figura del tema 1.4, $\beta$ es la pendiente de la recta roja y $\sqrt{\operatorname{Var}(\varepsilon)}$ el ancho de la curva roja, el mismo para todo $y_1$.
-
-#### 1.8.4 Cuantiles que cambian con el mes
-
-En datos reales el ancho de la distribución condicional sí puede cambiar. Por mes, la temperatura mínima de Melbourne cambia de posición y de dispersión: el invierno es más estrecho que el verano, y la media y la mediana casi coinciden.
-
-![Cuantiles por mes](extra_cuantiles_mes.png)
-
-#### 1.8.5 Derivación completa: cada cuantil minimiza $\rho_\tau$
-
-$$
-L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big] = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy.
-$$
-
-Por la regla de Leibniz, los términos de frontera valen cero porque el integrando se anula en $y = q$:
-
-$$
-L'(q) = -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau, \qquad L''(q) = f(q) \ge 0.
-$$
-
-$L$ es convexa y $L'(q_\tau) = 0$, así que $q_\tau$ es un mínimo. $\blacksquare$ La verificación numérica con la temperatura de Melbourne: la pérdida promedio de un pronóstico constante $q$ se minimiza en el cuantil empírico correspondiente, y las pérdidas cuadrática y absoluta en la media y la mediana.
-
-![Pérdidas promedio contra el pronóstico constante](extra_perdidas.png)
-
-### Tema 1.9 Más sobre componentes y paneles
-
-#### 1.9.1 Componentes que interactúan
-
-Los componentes no siempre se suman sin más. En los pasajeros aéreos la amplitud del patrón anual (máximo menos mínimo de cada año) crece casi en proporción al nivel de la serie.
-
-![Pasajeros: amplitud estacional contra nivel](extra_interaccion.png)
-
-#### 1.9.2 Huecos reales
-
-Antes de analizar una serie hay que revisar que esté completa. El archivo de Melbourne tiene 3650 filas para 3652 días: faltan el 31 de diciembre de 1984 y el de 1988. Se detecta comparando contra la rejilla completa de fechas:
-
-```python
-completas = pl.DataFrame({"Date": pl.date_range(df["Date"].min(), df["Date"].max(), "1d", eager=True)})
-faltan = completas.join(df, on="Date", how="anti")   # 1984-12-31 y 1988-12-31
-```
-
-![Fechas faltantes en Melbourne](extra_huecos.png)
-
-#### 1.9.3 Ancho y largo
-
-La misma información cabe en dos formas. `pivot` pasa de largo a ancho y `unpivot` regresa:
-
-```python
-ancho = panel.pivot(on="unique_id", index="ds", values="y")
-largo = ancho.unpivot(index="ds", variable_name="unique_id", value_name="y")
-```
-
-![Formato ancho y largo](extra_ancho_largo.png)
 
 ## Referencias
 
