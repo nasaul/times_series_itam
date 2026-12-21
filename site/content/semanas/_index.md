@@ -9,4 +9,4 @@ Cada semana tiene **notas completas** (esta página) y **diapositivas** para la 
 | Semana | Tema |
 |---|---|
 | [1](01-introduccion/) | Introducción a las series de tiempo |
-| [2](02-descomposicion/) | Descomposición clásica |
+| [2](02-autocorrelacion/) | Autocorrelación, caminata aleatoria, ACF y PACF |
