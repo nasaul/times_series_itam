@@ -25,8 +25,8 @@ Class 1 (Mon), Class 2 (Wed) and Lab (Thu), 19:00–20:30. Dates in the [calenda
 
 | Wk | Dates | Topic | Block |
 |---|---|---|---|
-| 1 | Jan 11–14 | What a time series is; panel format (`unique_id`, `ds`, `y`); probability review | Foundations |
-| 2 | Jan 18–21 | Autocorrelation, stationarity, white noise, random walk; ACF/PACF | Foundations |
+| 1 | Jan 11–14 | What a time series is; panel format (`unique_id`, `ds`, `y`); probability review; stationarity, ergodicity, white noise and martingale differences | Foundations |
+| 2 | Jan 18–21 | Autocorrelation, random walk; ACF/PACF | Foundations |
 | 3 | Jan 25–28 | Baselines (naive, seasonal naive, drift); metrics; time series cross-validation | Foundations |
 | 4 | Feb 3–4 | *(1 class: Mon 1 holiday)* STL/MSTL decomposition; Box-Cox transformations | Foundations |
 | 5 | Feb 8–11 | Exponential smoothing: SES, Holt, Holt-Winters, ETS | Classical |
