@@ -88,13 +88,18 @@ ax[1, 1].set_title("CO₂ per cápita en México (t, anual)")
 guarda(fig, "ejemplos.png")
 
 # 2. Componentes, una figura cada uno --------------------------------------------------------
-# Tendencia: población de México.
-pob = owid.filter(pl.col("country") == "Mexico", pl.col("year") >= 1950).drop_nulls("population")
-fig, ax = plt.subplots(figsize=(8, 3.8))
-ax.plot(pob["year"], pob["population"] / 1e6, color="C0", lw=2)
-ax.set_title("Población de México (millones, anual)")
-ax.annotate("crece rápido…", xy=(1975, 60), xytext=(1955, 90), arrowprops={"arrowstyle": "->"})
-ax.annotate("…y cada vez más lento", xy=(2015, 120), xytext=(1978, 115), arrowprops={"arrowstyle": "->"})
+# Tendencia: población de México y su tasa de crecimiento anual.
+pob = (
+    owid.filter(pl.col("country") == "Mexico", pl.col("year") >= 1950)
+    .drop_nulls("population")
+    .with_columns((100 * pl.col("population").pct_change()).alias("tasa"))
+)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+ax[0].plot(pob["year"], pob["population"] / 1e6, color="C0", lw=2)
+ax[0].set_title("Población de México (millones)")
+ax[1].plot(pob["year"], pob["tasa"], color="C0", lw=2)
+ax[1].set_ylim(0, None)
+ax[1].set_title("Crecimiento anual (%): máximo en los 60, luego cae")
 guarda(fig, "tendencia.png")
 
 # Estacionalidad: temperatura mínima, la serie y un año encima del otro.
@@ -135,23 +140,52 @@ ax.text(1983, 1.2, "1982: crisis de la deuda", fontsize=9)
 ax.set_title("CO₂ per cápita en México (t, anual)")
 guarda(fig, "regimen.png")
 
-# 3. Split aleatorio vs. split temporal ------------------------------------------------------
+# 3. Split aleatorio vs. split temporal con el mismo modelo -----------------------------------
+# Modelo genérico: promedio de los k meses de entrenamiento más cercanos en el tiempo; k se
+# elige en calibración y la prueba usa entrenamiento + calibración como vecinos.
 fechas, y = pasajeros["Month"].to_numpy(), pasajeros["Passengers"].to_numpy()
-n = len(y)
-conjuntos = [("entrenamiento", "C0"), ("calibración", "C1"), ("prueba", "C2")]
-azar = rng.choice(3, size=n, p=[0.6, 0.2, 0.2])
-tiempo = np.repeat([0, 1, 2], [int(0.6 * n), int(0.2 * n), n - int(0.6 * n) - int(0.2 * n)])
-fig, ax = plt.subplots(2, 1, figsize=(9, 5.4), sharex=True)
-for a, etiqueta, titulo in [
-    (ax[0], azar, "Split aleatorio: el entrenamiento contiene meses posteriores a la prueba (fuga del futuro)"),
-    (ax[1], tiempo, "Split temporal: se entrena con el pasado y se evalúa en el futuro"),
-]:
-    a.plot(fechas, y, color=GRIS, lw=0.8, zorder=1)
-    for k, (nombre, c) in enumerate(conjuntos):
-        a.scatter(fechas[etiqueta == k], y[etiqueta == k], s=14, color=c, label=nombre, zorder=2)
-    a.set_title(titulo, fontsize=10)
-ax[0].legend(frameon=False, ncols=3, loc="upper left")
-guarda(fig, "split.png")
+n, idx = len(y), np.arange(len(y))
+CONJ = [("entrenamiento", "C0"), ("calibración", "C1"), ("prueba", "C2")]
+
+
+def vecinos(conocidos, objetivo, k):
+    dist = np.abs(objetivo[:, None] - conocidos[None, :])
+    cerca = np.argsort(dist, axis=1, kind="stable")[:, :k]
+    return y[conocidos][cerca].mean(axis=1)
+
+
+def evalua(etiqueta):
+    ent, cal, pru = (idx[etiqueta == k] for k in range(3))
+    mae_k = {k: np.abs(vecinos(ent, cal, k) - y[cal]).mean() for k in range(1, 7)}
+    k = min(mae_k, key=mae_k.get)
+    pred = vecinos(np.concatenate([ent, cal]), pru, k)
+    return pru, pred, k, np.abs(pred - y[pru]).mean()
+
+
+azar = np.random.default_rng(1).permutation(np.repeat([0, 1, 2], [86, 29, 29]))
+tiempo = np.repeat([0, 1, 2], [86, 29, 29])
+resultados = {"aleatorio": evalua(azar), "temporal": evalua(tiempo)}
+print({k: (v[2], round(v[3], 1)) for k, v in resultados.items()})
+
+for nombre, etiqueta in [("aleatorio", azar), ("temporal", tiempo)]:
+    pru, pred, k, mae = resultados[nombre]
+    fig, ax = plt.subplots(figsize=(9, 3.9))
+    ax.plot(fechas, y, color=GRIS, lw=0.8, zorder=1)
+    for j, (et, c) in enumerate(CONJ):
+        ax.scatter(fechas[etiqueta == j], y[etiqueta == j], s=14, color=c, label=et, zorder=2)
+    ax.scatter(fechas[pru], pred, marker="x", s=30, color="k", label=f"pronóstico (promedio de {k} vecinos)", zorder=3)
+    ax.set_title(f"Split {nombre}: error absoluto medio en prueba = {mae:.1f} miles de pasajeros", fontsize=10)
+    ax.legend(frameon=False, ncols=4, loc="upper left", fontsize=8.5)
+    guarda(fig, f"split_{nombre}.png")
+
+fig, ax = plt.subplots(figsize=(5, 3.4))
+maes = [resultados["aleatorio"][3], resultados["temporal"][3]]
+ax.bar(["split aleatorio\n(lo que reportaríamos)", "split temporal\n(lo que pasaría al pronosticar)"], maes, color=["C1", "C3"])
+for j, v in enumerate(maes):
+    ax.text(j, v + 1, f"{v:.1f}", ha="center")
+ax.set_ylabel("error absoluto medio en prueba")
+ax.set_title(f"Mismo modelo, mismos datos: {maes[1] / maes[0]:.1f}× más error", fontsize=10)
+guarda(fig, "split_comparacion.png")
 
 # 4. Proceso simulado: cada paso suma un choque normal ----------------------------------------
 T, M = 100, 300
@@ -350,3 +384,134 @@ ax[1].set_ylabel("t de CO₂ per cápita")
 ax[1].set_title("Cada unique_id es una serie: mismo color en la tabla y en la gráfica", fontsize=10)
 ax[1].legend(frameon=False, ncols=5, loc="upper center", bbox_to_anchor=(0.5, -0.08), fontsize=9)
 guarda(fig, "panel.png")
+
+
+# ===========================================================================================
+# Material extra
+# ===========================================================================================
+
+# E1. Más información, menor error: condicionar en ayer, en el mes o en ambos.
+d = (
+    temperatura.with_columns(
+        pl.col("Temp").shift(1).round(0).alias("ayer"),
+        pl.col("Date").dt.month().alias("mes"),
+    )
+    .drop_nulls()
+)
+errores = {"ninguna\n(media marginal)": ((d["Temp"] - d["Temp"].mean()) ** 2).mean()}
+for nombre, llaves in [("mes", ["mes"]), ("ayer", ["ayer"]), ("ayer y mes", ["ayer", "mes"])]:
+    m = d.with_columns(pl.col("Temp").mean().over(llaves).alias("m"))
+    errores[nombre] = ((m["Temp"] - m["m"]) ** 2).mean()
+print({k.split("\n")[0]: round(v, 2) for k, v in errores.items()})
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8), gridspec_kw={"width_ratios": [1, 1.3]})
+ax[0].bar(list(errores), list(errores.values()), color=["C3", "C1", "C0", "C4"])
+for k, (n_, v) in enumerate(errores.items()):
+    ax[0].text(k, v + 0.2, f"{v:.1f}", ha="center")
+ax[0].set_ylabel("error cuadrático medio (°C²)")
+ax[0].set_title("¿En qué condicionamos?")
+ax[0].tick_params(axis="x", labelsize=8.5)
+for mes, c, nombre in [(1, "C3", "enero"), (7, "C0", "julio")]:
+    g = (
+        d.filter(pl.col("mes") == mes)
+        .group_by("ayer")
+        .agg(pl.len().alias("n"), pl.col("Temp").mean().alias("m"))
+        .filter(pl.col("n") >= 8)
+        .sort("ayer")
+    )
+    ax[1].plot(g["ayer"], g["m"], "o-", color=c, ms=3, label=f"{nombre}")
+ax[1].set_xlabel("ayer, $y_{t-1}$ (°C)")
+ax[1].set_ylabel(r"$\hat{\mathbb{E}}[Y_t \mid Y_{t-1}, \mathrm{mes}]$")
+ax[1].set_title("Con el mismo ayer, el mes cambia el pronóstico")
+ax[1].legend(frameon=False)
+guarda(fig, "extra_informacion.png")
+
+# E2. Cuantiles por mes: la distribución cambia a lo largo del año.
+porm = (
+    temperatura.group_by(pl.col("Date").dt.month().alias("mes"))
+    .agg([pl.col("Temp").quantile(q).alias(f"q{int(q * 100)}") for q in (0.1, 0.25, 0.5, 0.75, 0.9)] + [pl.col("Temp").mean().alias("media")])
+    .sort("mes")
+)
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.fill_between(porm["mes"], porm["q10"], porm["q90"], color="C0", alpha=0.18, label="entre $q_{0.1}$ y $q_{0.9}$")
+ax.fill_between(porm["mes"], porm["q25"], porm["q75"], color="C0", alpha=0.35, label="entre $q_{0.25}$ y $q_{0.75}$")
+ax.plot(porm["mes"], porm["q50"], color="C0", lw=2, label="mediana")
+ax.plot(porm["mes"], porm["media"], color="C3", ls="--", label="media")
+ax.set_xticks(range(1, 13), list("EFMAMJJASOND"))
+ax.set_ylabel("temperatura mínima (°C)")
+ax.set_title("Cuantiles de la temperatura mínima por mes")
+ax.legend(frameon=False, fontsize=8.5, ncols=2)
+guarda(fig, "extra_cuantiles_mes.png")
+
+# E3. Verificación numérica: el promedio de cada pérdida se minimiza en su estadístico.
+malla_q = np.linspace(0, 25, 501)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+for tau, c in [(0.1, "C2"), (0.5, "C3"), (0.9, "C4")]:
+    perdida = [np.mean(np.where(z - q >= 0, tau * (z - q), (tau - 1) * (z - q))) for q in malla_q]
+    ax[0].plot(malla_q, perdida, color=c, label=f"τ = {tau}")
+    ax[0].axvline(np.quantile(z, tau), color=c, ls=":", lw=1)
+ax[0].set_xlabel("pronóstico constante q (°C)")
+ax[0].set_title(r"$\frac{1}{n}\sum_i \rho_\tau(y_i - q)$; punteado: cuantil empírico")
+ax[0].legend(frameon=False)
+ax[1].plot(malla_q, [np.mean((z - q) ** 2) for q in malla_q], color="C0", label="cuadrática")
+ax[1].axvline(z.mean(), color="C0", ls=":", lw=1)
+ax[1].plot(malla_q, [np.mean(np.abs(z - q)) * 8 for q in malla_q], color="C3", label="absoluta (×8)")
+ax[1].axvline(np.median(z), color="C3", ls=":", lw=1)
+ax[1].set_xlabel("pronóstico constante q (°C)")
+ax[1].set_title("Media y mediana (punteado) minimizan su pérdida")
+ax[1].legend(frameon=False)
+guarda(fig, "extra_perdidas.png")
+
+# E4. Componentes que interactúan: la amplitud estacional crece con el nivel.
+p = pasajeros.with_columns(pl.col("Month").dt.year().alias("anio"), pl.col("Month").dt.month().alias("mes"))
+cmap = plt.get_cmap("viridis")
+anios_p = sorted(p["anio"].unique())
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+for k, a in enumerate(anios_p):
+    g = p.filter(pl.col("anio") == a)
+    ax[0].plot(g["mes"], g["Passengers"], color=cmap(k / (len(anios_p) - 1)), lw=1.2)
+ax[0].set_xticks(range(1, 13), list("EFMAMJJASOND"))
+ax[0].set_title("Pasajeros por mes; color: año (1949 → 1960)")
+rango = p.group_by("anio").agg((pl.col("Passengers").max() - pl.col("Passengers").min()).alias("r"), pl.col("Passengers").mean().alias("nivel")).sort("anio")
+ax[1].scatter(rango["nivel"], rango["r"], c=range(len(rango)), cmap="viridis")
+ax[1].set_xlabel("nivel: promedio del año")
+ax[1].set_ylabel("amplitud: máx − mín del año")
+ax[1].set_title("La amplitud estacional crece con el nivel")
+guarda(fig, "extra_interaccion.png")
+
+# E5. Huecos reales: la serie de Melbourne no tiene el 31 de diciembre de 1984 ni de 1988.
+completas = pl.DataFrame({"Date": pl.date_range(temperatura["Date"].min(), temperatura["Date"].max(), "1d", eager=True)})
+faltan = completas.join(temperatura, on="Date", how="anti")
+print(faltan)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.4))
+for a, f in zip(ax, faltan["Date"]):
+    v = completas.join(temperatura, on="Date", how="left").filter(
+        (pl.col("Date") - f).dt.total_days().abs() <= 6
+    )
+    a.plot(v["Date"], v["Temp"], "o-", color="C1")
+    a.axvline(f, color="C3", ls="--")
+    a.text(f, v["Temp"].max(), f"  falta {f}", color="C3", fontsize=9)
+    a.xaxis.set_major_locator(mdates.DayLocator(interval=3))
+    a.xaxis.set_major_formatter(mdates.DateFormatter("%d-%b"))
+    a.set_ylabel("°C")
+fig.suptitle(f"{temperatura.height} filas para {completas.height} días: dos fechas no existen en el archivo", fontsize=10)
+guarda(fig, "extra_huecos.png")
+
+# E6. Ancho vs. largo: la misma información en dos formas.
+chico = panel.filter(pl.col("unique_id").is_in(["Chile", "Mexico"]), pl.col("ds").dt.year().is_in([2021, 2022, 2023]))
+ancho = chico.pivot(on="unique_id", index="ds", values="y")
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.4))
+for a in ax:
+    a.axis("off")
+ax[0].set_title("Ancho: una columna por serie", fontsize=10)
+filas_a = [("ds", "Chile", "Mexico")] + [(str(r[0]), f"{r[1]:.3f}", f"{r[2]:.3f}") for r in ancho.iter_rows()]
+for i, fila in enumerate(filas_a):
+    for j, (xx, txt) in enumerate(zip([0.05, 0.45, 0.72], fila)):
+        col = "k" if i == 0 or j == 0 else COLOR[filas_a[0][j]]
+        ax[0].text(xx, 0.85 - 0.15 * i, txt, color=col, family="monospace", fontsize=10, weight="bold" if i == 0 else "normal", transform=ax[0].transAxes)
+ax[1].set_title("Largo: una fila por (serie, fecha)", fontsize=10)
+filas_l = [("unique_id", "ds", "y", "k")] + [(r[0], str(r[1]), f"{r[2]:.3f}", COLOR[r[0]]) for r in chico.iter_rows()]
+for i, (a_, b_, c_, col) in enumerate(filas_l):
+    for xx, txt in zip([0.15, 0.48, 0.8], (a_, b_, c_)):
+        ax[1].text(xx, 0.9 - 0.12 * i, txt, color=col, family="monospace", fontsize=10, weight="bold" if i == 0 else "normal", transform=ax[1].transAxes)
+fig.text(0.505, 0.45, "unpivot →\n← pivot", ha="center", fontsize=11)
+guarda(fig, "extra_ancho_largo.png")

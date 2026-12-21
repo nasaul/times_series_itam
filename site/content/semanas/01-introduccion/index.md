@@ -8,19 +8,19 @@ outputs: [html, slides]
 
 **Al terminar:** defines con precisión qué es una serie de tiempo, reconoces sus componentes, manejas las herramientas de probabilidad que usa el resto del curso (momentos, distribuciones conjuntas, esperanza condicional y cuantiles) y sabes guardar muchas series en formato panel con `polars`.
 
-## 1. ¿Qué es una serie de tiempo?
+## Tema 1.1 ¿Qué es una serie de tiempo?
 
 Una serie de tiempo es una colección de observaciones de una misma magnitud registradas en instantes ordenados: ventas diarias de un producto, la temperatura mínima de cada día, el número mensual de pasajeros de una aerolínea. Lo que la distingue de los datos que usaste en aprendizaje de máquina no es que tenga una columna de fecha, sino que **el orden importa**: lo que pasó ayer dice algo sobre lo que pasará hoy.
 
 ![Cuatro series reales](ejemplos.png)
 
-### Componentes
+### 1.1.1 Componentes
 
 Al mirar una serie buscamos, primero, cuatro rasgos. No son excluyentes: los pasajeros aéreos tienen a la vez tendencia y estacionalidad.
 
-**Tendencia.** Movimiento de largo plazo del nivel de la serie: no se repite, se acumula. No tiene que ser lineal; la población de México crece, pero cada vez más despacio.
+**Tendencia.** Movimiento de largo plazo del nivel de la serie: no se repite, se acumula. No tiene que ser lineal: la población de México siempre crece, pero su tasa de crecimiento anual alcanzó más de 3 % en los años sesenta y desde entonces cae hasta menos de 1 %. En el nivel la desaceleración apenas se nota; en la tasa es evidente.
 
-![Tendencia: población de México](tendencia.png)
+![Tendencia: población de México y su crecimiento anual](tendencia.png)
 
 **Estacionalidad.** Patrón que se repite con un periodo fijo ligado al calendario: hora del día, día de la semana, mes del año. Al encimar los años de la temperatura mínima de Melbourne, cada uno dibuja casi la misma curva.
 
@@ -34,15 +34,25 @@ Al mirar una serie buscamos, primero, cuatro rasgos. No son excluyentes: los pas
 
 ![Cambio de régimen: CO₂ per cápita en México](regimen.png)
 
-### Por qué no es aprendizaje de máquina tradicional
+## Tema 1.2 Por qué no es aprendizaje de máquina tradicional
 
 En ML tradicional suponemos que las filas $(x_i, y_i)$ son **independientes e idénticamente distribuidas** (i.i.d.). Ese supuesto es el que justifica partir los datos al azar en entrenamiento, calibración y prueba. En una serie de tiempo falla por partida doble: las observaciones no son independientes (hay dependencia temporal) y frecuentemente tampoco idénticamente distribuidas (la media o la varianza cambian con el tiempo, como en los componentes de arriba).
 
-![Split aleatorio vs. split temporal](split.png)
+¿Qué pasa si aun así evaluamos como en ML? Hagamos el experimento con los pasajeros aéreos y un modelo deliberadamente simple: pronosticar cada mes con el promedio de los $k$ meses de entrenamiento más cercanos en el tiempo. Partimos los 144 meses en entrenamiento (60 %), calibración (20 %) y prueba (20 %); elegimos $k \in \{1, \dots, 6\}$ con el menor error absoluto medio en calibración y reportamos el error en prueba usando entrenamiento y calibración como vecinos.
 
-La figura muestra qué pasa al aplicar un split aleatorio 60/20/20 a los pasajeros aéreos. Cada mes de prueba queda rodeado de meses de entrenamiento, incluso posteriores: el modelo "ve el futuro" y el error medido en prueba es optimista. En el split temporal se entrena con el pasado y se evalúa en el futuro, que es la situación real al pronosticar.
+**Split aleatorio.** Cada mes de prueba queda rodeado de meses conocidos, incluso posteriores: el modelo interpola entre vecinos y el error en prueba es de 26.9 miles de pasajeros.
 
-## 2. Definiciones
+![Split aleatorio](split_aleatorio.png)
+
+**Split temporal.** Mismo modelo, mismos datos, pero se entrena con los primeros meses y se prueba con los últimos, como al pronosticar de verdad. Los únicos vecinos disponibles son los últimos meses conocidos y el error sube a 68.2.
+
+![Split temporal](split_temporal.png)
+
+![Comparación de errores](split_comparacion.png)
+
+El error que reportaríamos con el split aleatorio es 2.5 veces menor que el que encontraríamos al usar el modelo: **el split aleatorio subestima el error** porque filtra información del futuro al entrenamiento. Para entender por qué el orden importa tanto necesitamos un lenguaje para "una serie como resultado del azar".
+
+## Tema 1.3 Proceso estocástico
 
 Trabajamos sobre un espacio de probabilidad $(\Omega, \mathcal{F}, \mathbb{P})$: $\Omega$ es el conjunto de resultados posibles, $\mathcal{F}$ los eventos a los que asignamos probabilidad y $\mathbb{P}$ la medida de probabilidad. Una **variable aleatoria** es una función (medible) $Y : \Omega \to \mathbb{R}$.
 
@@ -76,9 +86,9 @@ $$
 
 En la figura, cada realización corta las líneas verticales en $t_1$ y $t_2$ y aporta un punto $(Y_{t_1}, Y_{t_2})$ a la nube de la derecha; esa nube es una muestra de $F_{t_1, t_2}$. Conocer la distribución de cada corte por separado no basta: dos procesos con los mismos cortes pueden tener nubes conjuntas completamente distintas. Por eso el repaso de probabilidad que sigue pone el énfasis en distribuciones **conjuntas** y en la **covarianza**.
 
-## 3. Repaso de probabilidad
+## Tema 1.4 Repaso de probabilidad y estadística
 
-### 3.1 Distribuciones conjunta, marginal y condicional
+### 1.4.1 Distribuciones conjunta, marginal y condicional
 
 Para un vector aleatorio $(X, Y)$ con densidad conjunta $f_{X,Y}$:
 
@@ -98,7 +108,7 @@ $$
 
 Cada factor es la distribución del siguiente valor dado todo lo anterior: describir una serie completa equivale a describir, paso a paso, cómo se predice el siguiente valor.
 
-### 3.2 Esperanza, varianza, covarianza
+### 1.4.2 Esperanza, varianza, covarianza
 
 $$
 \mathbb{E}[Y] = \int y\, f_Y(y)\, dy, \qquad \mathbb{E}[g(X, Y)] = \iint g(x, y)\, f_{X,Y}(x, y)\, dx\, dy.
@@ -125,7 +135,7 @@ Propiedades que usaremos sin volver a demostrarlas:
 3. **Cauchy–Schwarz:** $|\operatorname{Cov}(X, Y)| \le \sqrt{\operatorname{Var}(X)\operatorname{Var}(Y)}$, de donde $-1 \le \operatorname{Corr}(X, Y) \le 1$, con igualdad si y solo si $Y = a + bX$ casi seguramente.
 4. **Independencia implica covarianza cero, pero no al revés.** Si $X \sim \mathcal{N}(0, 1)$ y $Y = X^2$ (último panel), entonces $\operatorname{Cov}(X, Y) = \mathbb{E}[X^3] = 0$, aunque $Y$ es función de $X$. La covarianza solo mide dependencia **lineal**: que una serie no esté correlacionada con su pasado no significa que el pasado no sirva para predecirla.
 
-### 3.3 Vectores aleatorios y la matriz de covarianzas
+### 1.4.3 Vectores aleatorios y la matriz de covarianzas
 
 Para $\mathbf{Y} = (Y_1, \dots, Y_T)^\top$ definimos el vector de medias $\boldsymbol{\mu} = \mathbb{E}[\mathbf{Y}]$ y la matriz de covarianzas
 
@@ -139,7 +149,7 @@ $$
 0 \le \operatorname{Var}(\mathbf{a}^\top \mathbf{Y}) = \mathbf{a}^\top \boldsymbol{\Sigma}\, \mathbf{a},
 $$
 
-es decir, **$\boldsymbol{\Sigma}$ es simétrica y semidefinida positiva**. No cualquier tabla de números simétrica puede ser una matriz de covarianzas: tiene que dar varianza no negativa a toda combinación lineal. La figura de la sección 4 muestra la matriz $\boldsymbol{\Sigma}$ estimada del proceso simulado.
+es decir, **$\boldsymbol{\Sigma}$ es simétrica y semidefinida positiva**. No cualquier tabla de números simétrica puede ser una matriz de covarianzas: tiene que dar varianza no negativa a toda combinación lineal. La figura del tema 1.5 muestra la matriz $\boldsymbol{\Sigma}$ estimada del proceso simulado.
 
 **Normal multivariada.** $\mathbf{Y} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ queda determinada por sus dos primeros momentos. Si partimos $\mathbf{Y} = (\mathbf{Y}_1, \mathbf{Y}_2)$ con bloques $\boldsymbol{\mu}_i$ y $\boldsymbol{\Sigma}_{ij}$, la condicional también es normal:
 
@@ -151,7 +161,7 @@ $$
 
 Léela como un pronóstico: si $\mathbf{Y}_1$ es el pasado observado y $\mathbf{Y}_2$ el futuro, la media condicional es **lineal en el pasado** (la recta roja) y la varianza condicional **no depende de lo observado** y nunca es mayor que la varianza marginal $\boldsymbol{\Sigma}_{22}$ (la curva roja es más angosta que la azul). Observar el pasado reduce la incertidumbre en la medida en que el pasado y el futuro estén correlacionados.
 
-### 3.4 Esperanza condicional
+### 1.4.4 Esperanza condicional
 
 Para $(X, Y)$ con densidad conjunta, la esperanza de $Y$ dado $X = x$ es la media de la distribución condicional:
 
@@ -195,7 +205,7 @@ $$
 
 Pronosticar bien es aproximar bien esta función del pasado. Dos lecturas de la figura: primero, la media condicional se aleja mucho de la media marginal (línea roja), así que saber lo que pasó ayer mejora el pronóstico de hoy; eso es precisamente la dependencia temporal. Segundo, la banda de cuantiles condicionales no es angosta: incluso conociendo el pasado queda incertidumbre irreducible, que un buen pronóstico debe comunicar.
 
-### 3.5 Cuantiles
+### 1.4.5 Cuantiles
 
 La **función de distribución** de $Y$ es $F(y) = \mathbb{P}(Y \le y)$: no decreciente, continua por la derecha, con límites 0 y 1. Para $\tau \in (0, 1)$, el **cuantil** $\tau$ es
 
@@ -223,21 +233,7 @@ $$
 
 Con $\tau = 1/2$, $\rho_{1/2}(u) = |u|/2$: **la mediana minimiza el error absoluto esperado**. La moraleja es que **el pronóstico "correcto" depende de la pérdida**: con pérdida cuadrática conviene la media condicional; con absoluta, la mediana; si quedarse corto cuesta distinto que pasarse, un cuantil.
 
-### 3.6 Promedios de variables dependientes
-
-Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada, y por bilinealidad
-
-$$
-\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t).
-$$
-
-Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales y recuperamos $\operatorname{Var}(\bar{Y}) = \sigma^2 / T$: la ley de los grandes números y el $\sqrt{T}$ de los intervalos de confianza. Con dependencia, los $T^2 - T$ términos fuera de la diagonal no desaparecen. Si las covarianzas son positivas (lo usual en series económicas), la media muestral es **menos precisa** de lo que sugiere $\sigma^2/T$; si no decaen al alejarse $s$ de $t$, $\operatorname{Var}(\bar{Y})$ puede no tender a cero y promediar en el tiempo deja de aprender sobre $\mu$.
-
-![Media muestral con y sin dependencia](promedio.png)
-
-La figura simula dos procesos con la misma media 0 y varianza 1 en cada instante; en uno los valores son independientes y en el otro cada valor se parece al anterior. Con $T = 100$ la media muestral del segundo es varias veces más dispersa.
-
-## 4. Momentos de un proceso
+## Tema 1.5 Momentos de un proceso
 
 Aplicando las definiciones anteriores a cada $Y_t$ y a cada par $(Y_s, Y_t)$ obtenemos las funciones que describen un proceso hasta segundo orden:
 
@@ -245,13 +241,13 @@ $$
 \mu_t = \mathbb{E}[Y_t], \qquad \gamma(s, t) = \operatorname{Cov}(Y_s, Y_t), \qquad \rho(s, t) = \frac{\gamma(s, t)}{\sqrt{\gamma(s, s)\, \gamma(t, t)}}.
 $$
 
-$\mu_t$ es la **función de medias** y $\gamma$ la **función de autocovarianza**. El prefijo "auto" indica que medimos la covarianza de la serie consigo misma en dos instantes. Por 3.3, para todo $t_1, \dots, t_k$ la matriz $\big[\gamma(t_i, t_j)\big]_{i,j}$ es semidefinida positiva.
+$\mu_t$ es la **función de medias** y $\gamma$ la **función de autocovarianza**. El prefijo "auto" indica que medimos la covarianza de la serie consigo misma en dos instantes. Por 1.4.3, para todo $t_1, \dots, t_k$ la matriz $\big[\gamma(t_i, t_j)\big]_{i,j}$ es semidefinida positiva.
 
 ![Media, banda y covarianzas entre instantes del proceso simulado](momentos.png)
 
 En el proceso simulado, $\hat\mu_t$ se mantiene en cero pero la banda $\pm 2\sqrt{\hat\gamma(t, t)}$ se abre con $t$, y la matriz $\hat\gamma(s, t)$ cambia según dónde estemos, no solo según la distancia entre $s$ y $t$. Aquí pudimos estimarlas porque simulamos 300 realizaciones; con una sola realización, si $\mu_t$ y $\gamma(s, t)$ dependen de $s$ y $t$ libremente, no hay forma de estimarlas. La semana 2 estudia la condición que lo hace posible.
 
-## 5. Formato panel: `unique_id`, `ds`, `y`
+## Tema 1.6 Formato panel: `unique_id`, `ds`, `y`
 
 En la práctica casi nunca se pronostica una sola serie: una cadena de tiendas pronostica cada producto en cada sucursal; un operador eléctrico, cada nodo de la red. A esa colección de series la llamamos **panel**. Las librerías que usaremos en el curso reciben el panel en **formato largo** con tres columnas:
 
@@ -311,7 +307,7 @@ Detalles que causan errores silenciosos:
 
 ¿Por qué largo? Porque escala a miles de series de distinta longitud con el mismo código: agregar una serie es agregar filas, no columnas.
 
-## 6. El arco del curso
+## Tema 1.7 El arco del curso
 
 | Bloque | Semanas | Pregunta |
 |---|---|---|
@@ -323,16 +319,118 @@ Detalles que causan errores silenciosos:
 | Deep learning y fundacionales | 11–13 | Redes para series; modelos preentrenados que pronostican sin ajuste. |
 | Jerárquicos | 14 | Pronósticos coherentes entre niveles de agregación. |
 
-El hilo común es la sección 3: cada familia de modelos aproxima la distribución condicional del futuro dado el pasado, y la elección entre media, mediana o cuantil depende del costo de equivocarse.
+El hilo común es el tema 1.4: cada familia de modelos aproxima la distribución condicional del futuro dado el pasado, y la elección entre media, mediana o cuantil depende del costo de equivocarse.
 
 El laboratorio de esta semana es de preparación: entorno de trabajo con `uv` (Python 3.13) y agentes.
 
 ## Para pensar
 
-- Si mezclas al azar el orden de las filas de la serie de temperatura, ¿qué cambia en la figura de la sección 3.4? ¿Qué se conserva?
+- Si mezclas al azar el orden de las filas de la serie de temperatura, ¿qué cambia en la figura de la sección 1.4.4? ¿Qué se conserva?
 - ¿Por qué la amplitud estacional de los pasajeros aéreos crece con el nivel?
 - Piensa en una serie de tu trabajo. ¿Qué es $\omega$? ¿Tiene sentido imaginar "otra realización"?
 - ¿En qué situación de negocio te importaría más no quedarte corto que pasarte? ¿Qué cuantil pronosticarías?
+
+## Material extra
+
+Para cuando sobra tiempo en clase o para estudiar por tu cuenta: profundiza lo anterior sin adelantar temas de otras semanas.
+
+### Tema 1.8 Más sobre esperanza condicional y cuantiles
+
+#### 1.8.1 Promediar variables dependientes
+
+Si $Y_1, \dots, Y_T$ tienen media común $\mu$, la media muestral $\bar{Y} = \frac{1}{T}\sum_{t=1}^T Y_t$ es insesgada, y por bilinealidad
+
+$$
+\operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T} \sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t).
+$$
+
+Si las $Y_t$ son i.i.d. con varianza $\sigma^2$, solo sobreviven los $T$ términos diagonales y recuperamos $\operatorname{Var}(\bar{Y}) = \sigma^2 / T$: la ley de los grandes números y el $\sqrt{T}$ de los intervalos de confianza. Con dependencia, los $T^2 - T$ términos fuera de la diagonal no desaparecen. Si las covarianzas son positivas (lo usual en series económicas), la media muestral es **menos precisa** de lo que sugiere $\sigma^2/T$; si no decaen al alejarse $s$ de $t$, $\operatorname{Var}(\bar{Y})$ puede no tender a cero y promediar en el tiempo deja de aprender sobre $\mu$.
+
+![Media muestral con y sin dependencia](promedio.png)
+
+La figura simula dos procesos con la misma media 0 y varianza 1 en cada instante; en uno los valores son independientes y en el otro cada valor se parece al anterior. Con $T = 100$ la media muestral del segundo es unas tres veces más dispersa (en desviación estándar). La dependencia estorba al promediar, pero es justo lo que ayuda a pronosticar.
+
+#### 1.8.2 Más información, menor error
+
+En la temperatura de Melbourne podemos condicionar en el día anterior, en el mes o en ambos. Estimando cada esperanza condicional con promedios por celda (ayer redondeado a 1 °C, mes), el error cuadrático medio baja de 16.6 °C² (sin información: la media marginal) a 7.7 (mes), 6.5 (ayer) y 5.2 (ayer y mes).
+
+![Error cuadrático según la información](extra_informacion.png)
+
+No es casualidad. Si $g(X)$ es función de $X$, también es función de $(X, Z)$, así que el teorema del mejor predictor implica
+
+$$
+\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big],
+$$
+
+y la propiedad de torre se generaliza a $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$. Una advertencia: esto vale para las esperanzas verdaderas. Con estimaciones, celdas con pocos datos hacen que el error medido en la misma muestra sea optimista.
+
+#### 1.8.3 Derivación de la normal bivariada condicional
+
+Sea $(Y_1, Y_2)$ normal bivariada, $\beta = \Sigma_{21}/\Sigma_{11}$ y $\varepsilon = Y_2 - \mu_2 - \beta (Y_1 - \mu_1)$.
+
+1. $\operatorname{Cov}(\varepsilon, Y_1) = \Sigma_{21} - \beta\,\Sigma_{11} = 0$.
+2. $(\varepsilon, Y_1)$ es una transformación lineal de un vector normal, así que es normal conjunta; para vectores normales, covarianza cero **implica** independencia.
+3. $\operatorname{Var}(\varepsilon) = \Sigma_{22} - 2\beta\Sigma_{21} + \beta^2\Sigma_{11} = \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}$.
+
+Como $Y_2 = \mu_2 + \beta(Y_1 - \mu_1) + \varepsilon$ con $\varepsilon$ independiente de $Y_1$, condicionar en $Y_1 = y_1$ solo fija el primer término:
+
+$$
+Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\big(\mu_2 + \beta(y_1 - \mu_1),\; \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}\big). \qquad \blacksquare
+$$
+
+En la figura del tema 1.4, $\beta$ es la pendiente de la recta roja y $\sqrt{\operatorname{Var}(\varepsilon)}$ el ancho de la curva roja, el mismo para todo $y_1$.
+
+#### 1.8.4 Cuantiles que cambian con el mes
+
+En datos reales el ancho de la distribución condicional sí puede cambiar. Por mes, la temperatura mínima de Melbourne cambia de posición y de dispersión: el invierno es más estrecho que el verano, y la media y la mediana casi coinciden.
+
+![Cuantiles por mes](extra_cuantiles_mes.png)
+
+#### 1.8.5 Derivación completa: cada cuantil minimiza $\rho_\tau$
+
+$$
+L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big] = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy.
+$$
+
+Por la regla de Leibniz, los términos de frontera valen cero porque el integrando se anula en $y = q$:
+
+$$
+L'(q) = -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau, \qquad L''(q) = f(q) \ge 0.
+$$
+
+$L$ es convexa y $L'(q_\tau) = 0$, así que $q_\tau$ es un mínimo. $\blacksquare$ La verificación numérica con la temperatura de Melbourne: la pérdida promedio de un pronóstico constante $q$ se minimiza en el cuantil empírico correspondiente, y las pérdidas cuadrática y absoluta en la media y la mediana.
+
+![Pérdidas promedio contra el pronóstico constante](extra_perdidas.png)
+
+### Tema 1.9 Más sobre componentes y paneles
+
+#### 1.9.1 Componentes que interactúan
+
+Los componentes no siempre se suman sin más. En los pasajeros aéreos la amplitud del patrón anual (máximo menos mínimo de cada año) crece casi en proporción al nivel de la serie.
+
+![Pasajeros: amplitud estacional contra nivel](extra_interaccion.png)
+
+#### 1.9.2 Huecos reales
+
+Antes de analizar una serie hay que revisar que esté completa. El archivo de Melbourne tiene 3650 filas para 3652 días: faltan el 31 de diciembre de 1984 y el de 1988. Se detecta comparando contra la rejilla completa de fechas:
+
+```python
+completas = pl.DataFrame({"Date": pl.date_range(df["Date"].min(), df["Date"].max(), "1d", eager=True)})
+faltan = completas.join(df, on="Date", how="anti")   # 1984-12-31 y 1988-12-31
+```
+
+![Fechas faltantes en Melbourne](extra_huecos.png)
+
+#### 1.9.3 Ancho y largo
+
+La misma información cabe en dos formas. `pivot` pasa de largo a ancho y `unpivot` regresa:
+
+```python
+ancho = panel.pivot(on="unique_id", index="ds", values="y")
+largo = ancho.unpivot(index="ds", variable_name="unique_id", value_name="y")
+```
+
+![Formato ancho y largo](extra_ancho_largo.png)
 
 ## Referencias
 
