@@ -1,28 +1,33 @@
 name: Deploy Hugo site to Pages
 
+# Pages sirve la rama gh-pages: main va a la raíz y cada PR a pr-preview/pr-<N>/.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
+  pull-requests: write
 
 concurrency:
-  group: "pages"
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-deploy:
     runs-on: ubuntu-latest
     env:
       HUGO_VERSION: 0.169.0
+      SITE: https://nasaul.github.io/times_series_itam
+      # PRs desde forks (notas de alumnos) no tienen token de escritura: solo se compila.
+      PREVIEW: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Install Hugo CLI
+        if: github.event.action != 'closed'
         run: |
           wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
           && sudo dpkg -i ${{ runner.temp }}/hugo.deb
@@ -30,28 +35,25 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      # En PRs solo se comprueba que el sitio compile (no requiere Pages habilitado).
-      - name: Setup Pages
-        if: github.event_name != 'pull_request'
-        id: pages
-        uses: actions/configure-pages@v6
       - name: Build with Hugo
+        if: github.event.action != 'closed'
         env:
           HUGO_ENVIRONMENT: production
-        run: hugo --source site --gc --minify --baseURL "${{ steps.pages.outputs.base_url || 'https://nasaul.github.io/times_series_itam' }}/"
-      - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+          BASE: ${{ github.event_name == 'pull_request' && format('pr-preview/pr-{0}/', github.event.number) || '' }}
+        run: hugo --source site --gc --minify --baseURL "$SITE/$BASE"
+      - name: Deploy main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          path: ./site/public
-
-  deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+          folder: site/public
+          branch: gh-pages
+          clean-exclude: |
+            pr-preview
+            .nojekyll
+      - name: Deploy PR preview
+        if: env.PREVIEW == 'true'
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: site/public
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
