@@ -387,7 +387,7 @@ guarda(fig, "panel.png")
 
 
 # ===========================================================================================
-# Material extra
+# Profundizaciones (al final de cada tema en notas y diapositivas)
 # ===========================================================================================
 
 # E1. Más información, menor error: condicionar en ayer, en el mes o en ambos.
@@ -423,7 +423,7 @@ ax[1].set_xlabel("ayer, $y_{t-1}$ (°C)")
 ax[1].set_ylabel(r"$\hat{\mathbb{E}}[Y_t \mid Y_{t-1}, \mathrm{mes}]$")
 ax[1].set_title("Con el mismo ayer, el mes cambia el pronóstico")
 ax[1].legend(frameon=False)
-guarda(fig, "extra_informacion.png")
+guarda(fig, "informacion.png")
 
 # E2. Cuantiles por mes: la distribución cambia a lo largo del año.
 porm = (
@@ -440,7 +440,7 @@ ax.set_xticks(range(1, 13), list("EFMAMJJASOND"))
 ax.set_ylabel("temperatura mínima (°C)")
 ax.set_title("Cuantiles de la temperatura mínima por mes")
 ax.legend(frameon=False, fontsize=8.5, ncols=2)
-guarda(fig, "extra_cuantiles_mes.png")
+guarda(fig, "cuantiles_mes.png")
 
 # E3. Verificación numérica: el promedio de cada pérdida se minimiza en su estadístico.
 malla_q = np.linspace(0, 25, 501)
@@ -459,7 +459,7 @@ ax[1].axvline(np.median(z), color="C3", ls=":", lw=1)
 ax[1].set_xlabel("pronóstico constante q (°C)")
 ax[1].set_title("Media y mediana (punteado) minimizan su pérdida")
 ax[1].legend(frameon=False)
-guarda(fig, "extra_perdidas.png")
+guarda(fig, "perdidas.png")
 
 # E4. Componentes que interactúan: la amplitud estacional crece con el nivel.
 p = pasajeros.with_columns(pl.col("Month").dt.year().alias("anio"), pl.col("Month").dt.month().alias("mes"))
@@ -476,7 +476,7 @@ ax[1].scatter(rango["nivel"], rango["r"], c=range(len(rango)), cmap="viridis")
 ax[1].set_xlabel("nivel: promedio del año")
 ax[1].set_ylabel("amplitud: máx − mín del año")
 ax[1].set_title("La amplitud estacional crece con el nivel")
-guarda(fig, "extra_interaccion.png")
+guarda(fig, "interaccion.png")
 
 # E5. Huecos reales: la serie de Melbourne no tiene el 31 de diciembre de 1984 ni de 1988.
 completas = pl.DataFrame({"Date": pl.date_range(temperatura["Date"].min(), temperatura["Date"].max(), "1d", eager=True)})
@@ -494,7 +494,7 @@ for a, f in zip(ax, faltan["Date"]):
     a.xaxis.set_major_formatter(mdates.DateFormatter("%d-%b"))
     a.set_ylabel("°C")
 fig.suptitle(f"{temperatura.height} filas para {completas.height} días: dos fechas no existen en el archivo", fontsize=10)
-guarda(fig, "extra_huecos.png")
+guarda(fig, "huecos.png")
 
 # E6. Ancho vs. largo: la misma información en dos formas.
 chico = panel.filter(pl.col("unique_id").is_in(["Chile", "Mexico"]), pl.col("ds").dt.year().is_in([2021, 2022, 2023]))
@@ -514,4 +514,4 @@ for i, (a_, b_, c_, col) in enumerate(filas_l):
     for xx, txt in zip([0.15, 0.48, 0.8], (a_, b_, c_)):
         ax[1].text(xx, 0.9 - 0.12 * i, txt, color=col, family="monospace", fontsize=10, weight="bold" if i == 0 else "normal", transform=ax[1].transAxes)
 fig.text(0.505, 0.45, "unpivot →\n← pivot", ha="center", fontsize=11)
-guarda(fig, "extra_ancho_largo.png")
+guarda(fig, "ancho_largo.png")
