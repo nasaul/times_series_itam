@@ -11,8 +11,9 @@ Semana 1 · Series de Tiempo · ITAM
 3. Tema 1.3 · Proceso estocástico
 4. Tema 1.4 · Repaso de probabilidad y estadística
 5. Tema 1.5 · Momentos de un proceso
-6. Tema 1.6 · Formato panel
-7. Tema 1.7 · El arco del curso
+6. Tema 1.6 · Estacionariedad y ergodicidad
+7. Tema 1.7 · Formato panel
+8. Tema 1.8 · El arco del curso
 
 Empezamos por mirar datos antes de definir nada.
 
@@ -120,7 +121,7 @@ Mismo modelo y mismos datos, pero se entrena con el pasado y se prueba en el fut
 
 ![Comparación de errores](split_comparacion.png)
 
-El error real es 2.5 veces el reportado. Para entender por qué el orden importa tanto, necesitamos un lenguaje para "una serie como resultado del azar".
+El error real es 2.5 veces el reportado. "i.i.d." junta dos supuestos, idénticamente distribuidas e independientes, y la serie rompe ambos. Para decir qué los reemplaza necesitamos un lenguaje para "una serie como resultado del azar".
 
 ---
 
@@ -166,7 +167,7 @@ Una serie de tiempo es un tramo finito de **una** realización: $y_1, \dots, y_T
 - Mayúsculas: variable aleatoria. Minúsculas: valor observado
 - Con datos i.i.d. hay $n$ réplicas; aquí cada $Y_t$ se observa **una vez**
 - La línea roja es todo lo que tenemos; las grises nunca las vemos
-- Aprender del proceso exige que tenga alguna regularidad en el tiempo
+- Aprender del proceso exige que tenga alguna regularidad en el tiempo (tema 1.6)
 
 Entonces, ¿qué describe por completo al proceso?
 
@@ -228,19 +229,7 @@ $$
 - $\operatorname{Var}(X + Y) = \operatorname{Var}X + \operatorname{Var}Y + 2\operatorname{Cov}(X, Y)$
 - Cauchy–Schwarz: $|\operatorname{Corr}(X, Y)| \le 1$
 
-Mira el último panel: correlación cero, pero dependencia perfecta.
-
----
-
-## Covarianza cero ≠ independencia
-
-$X \sim \mathcal{N}(0, 1)$, $\; Y = X^2$:
-
-$$
-\operatorname{Cov}(X, Y) = \mathbb{E}[X^3] = 0
-$$
-
-pero $Y$ es función de $X$. La covarianza mide dependencia **lineal**. Con muchas variables a la vez, las covarianzas se ordenan en una matriz.
+Último panel: $Y = X^2$ tiene correlación cero aunque depende por completo de $X$; volveremos a él. Desarrollo en las notas, §1.4.2. Con muchas variables, las covarianzas se ordenan en una matriz.
 
 ---
 
@@ -250,7 +239,7 @@ pero $Y$ es función de $X$. La covarianza mide dependencia **lineal**. Con much
 
 $\boldsymbol{\Sigma}_{st} = \operatorname{Cov}(Y_s, Y_t)$, $\quad \operatorname{Cov}(A\mathbf{Y} + \mathbf{b}) = A\boldsymbol{\Sigma}A^\top$, $\quad 0 \le \operatorname{Var}(\mathbf{a}^\top \mathbf{Y}) = \mathbf{a}^\top \boldsymbol{\Sigma}\,\mathbf{a}$
 
-$\boldsymbol{\Sigma}$ es **simétrica y semidefinida positiva**. Hay una distribución que queda determinada solo por media y $\boldsymbol{\Sigma}$: la normal.
+$\boldsymbol{\Sigma}$ es **simétrica y semidefinida positiva**. Hay una distribución que queda determinada solo por media y $\boldsymbol{\Sigma}$: la normal (§1.4.3).
 
 ---
 
@@ -262,7 +251,7 @@ $$
 \mathbf{Y}_2 \mid \mathbf{Y}_1 = \mathbf{y}_1 \sim \mathcal{N}\!\Big(\boldsymbol{\mu}_2 + \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}(\mathbf{y}_1 - \boldsymbol{\mu}_1),\; \boldsymbol{\Sigma}_{22} - \boldsymbol{\Sigma}_{21}\boldsymbol{\Sigma}_{11}^{-1}\boldsymbol{\Sigma}_{12}\Big)
 $$
 
-Observar el pasado mueve la media y **reduce** la varianza. La media condicional merece un nombre propio.
+Observar el pasado mueve la media y **reduce** la varianza (§1.4.4). La media condicional merece un nombre propio.
 
 ---
 
@@ -278,7 +267,7 @@ $$
 4. Ortogonalidad: $\mathbb{E}\big[(Y - m(X))\, g(X)\big] = 0$
 5. $\operatorname{Var}(Y) = \mathbb{E}[\operatorname{Var}(Y \mid X)] + \operatorname{Var}(\mathbb{E}[Y \mid X])$
 
-Veámosla en datos reales.
+Demostraciones en §1.4.5. Veámosla en datos reales.
 
 ---
 
@@ -290,7 +279,7 @@ La curva azul es $m(x)$ estimada: el promedio de hoy entre los días con el mism
 
 ---
 
-## El mejor predictor cuadrático
+## El mejor predictor
 
 **Teorema.** Para toda $g$ con segundo momento finito,
 
@@ -298,27 +287,37 @@ $$
 \mathbb{E}\big[(Y - g(X))^2\big] \ge \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big]
 $$
 
-*Demostración.* Suma y resta $m(X)$:
-
-$$
-\mathbb{E}(Y - g)^2 = \mathbb{E}(Y - m)^2 + 2\,\underbrace{\mathbb{E}\big[(Y - m)(m - g)\big]}_{= 0 \text{ por ortogonalidad}} + \underbrace{\mathbb{E}(m - g)^2}_{\ge 0} \qquad \blacksquare
-$$
-
-Si $X$ es el pasado, esto define qué es pronosticar.
-
----
-
-## Pronosticar = esperanza condicional
+Idea: sumar y restar $m(X)$; el término cruzado se anula por ortogonalidad (§1.4.6). Si $X$ es el pasado, esto define qué es pronosticar:
 
 $$
 \hat{y}_{T+h \mid T} = \mathbb{E}[Y_{T+h} \mid Y_1, \dots, Y_T]
 $$
 
-- En la figura de Melbourne: $T$ = ayer, $h = 1$
-- Pronosticar bien = aproximar bien esta función del pasado
-- Aun conociéndola, la banda no desaparece: queda incertidumbre
+Aun conociéndola, la banda de Melbourne no desaparece. ¿Y si la media condicional no cambia con el pasado? Distingamos grados de dependencia.
 
-Para describir esa banda necesitamos cuantiles.
+---
+
+## Tres grados de dependencia
+
+![Independencia, independencia en media y no correlación](dependencia_variables.png)
+
+$$
+X \perp Y \;\Longrightarrow\; \mathbb{E}[Y \mid X] = \mathbb{E}[Y] \;\Longrightarrow\; \operatorname{Cov}(X, Y) = 0
+$$
+
+Ninguna flecha se invierte: en el centro la media no cambia pero la dispersión sí; a la derecha, $Y = X^2$. Prueba en §1.4.7. La covarianza solo ve lo lineal: ¿cuál es el mejor predictor **lineal**?
+
+---
+
+## Proyección lineal
+
+![Proyección lineal contra esperanza condicional](proyeccion.png)
+
+$$
+L(Y \mid 1, Z) = \beta_0 + Z^\top \beta, \qquad \beta = \operatorname{Var}(Z)^{-1}\operatorname{Cov}(Z, Y), \qquad \beta_0 = \mathbb{E}Y - \mathbb{E}Z^\top \beta
+$$
+
+Error $U = Y - L$: $\;\mathbb{E}[U] = 0$, $\mathbb{E}[ZU] = 0$. Coincide con $\mathbb{E}[Y \mid Z]$ cuando esta es lineal, como en la normal (§1.4.8). Media o recta dan un número; para describir la banda necesitamos cuantiles.
 
 ---
 
@@ -330,7 +329,7 @@ $$
 q_\tau = F^{-1}(\tau) = \inf\{\, y : F(y) \ge \tau \,\}
 $$
 
-Mediana: $q_{0.5}$. Intervalo al 80 %: $[q_{0.1}, q_{0.9}]$. Igual que la media, cada cuantil es la respuesta óptima a una pérdida (panel derecho).
+Mediana: $q_{0.5}$. Intervalo al 80 %: $[q_{0.1}, q_{0.9}]$. Siguiente paso: volver al proceso estocástico, o detenernos en la pérdida del panel derecho.
 
 ---
 
@@ -350,7 +349,7 @@ Derivada: $F(q) - \tau = 0$; convexa en $q$.
 | Absoluta | Mediana condicional |
 | Asimétrica (quedarse corto ≠ pasarse) | Cuantil condicional |
 
-Con estas herramientas podemos volver al proceso estocástico, o profundizar antes en esperanza condicional y cuantiles.
+Demostración en §1.4.11. Antes, ¿cuánto ayuda tener más información?
 
 ---
 
@@ -358,41 +357,19 @@ Con estas herramientas podemos volver al proceso estocástico, o profundizar ant
 
 ![Error cuadrático según la información](informacion.png)
 
-Temperatura de Melbourne: condicionar en ayer **y** en el mes reduce el error de 16.6 a 5.2 °C². ¿Siempre ayuda agregar información?
+Temperatura de Melbourne: condicionar en ayer **y** en el mes reduce el error de 16.6 a 5.2 °C². Con las esperanzas verdaderas, condicionar en más nunca empeora: $\mathbb{E}[(Y - \mathbb{E}[Y \mid X, Z])^2] \le \mathbb{E}[(Y - \mathbb{E}[Y \mid X])^2]$ (§1.4.9). Dos identidades más sobre condicionar.
 
 ---
 
-## Por qué más información nunca empeora
+## Dos identidades al condicionar
 
-Si $g(X)$ es función de $X$, también es función de $(X, Z)$. Por el teorema del mejor predictor:
+![Jensen condicional y covarianza con la media condicional](jensen_cov.png)
 
 $$
-\mathbb{E}\big[(Y - \mathbb{E}[Y \mid X, Z])^2\big] \le \mathbb{E}\big[(Y - \mathbb{E}[Y \mid X])^2\big]
+\big(\mathbb{E}[Y \mid Z]\big)^2 \le \mathbb{E}[Y^2 \mid Z], \qquad \operatorname{Cov}(Y, Z) = \operatorname{Cov}\big(\mathbb{E}[Y \mid Z], Z\big)
 $$
 
-Torre generalizada: $\mathbb{E}\big[\mathbb{E}[Y \mid X, Z] \mid X\big] = \mathbb{E}[Y \mid X]$.
-
-Ojo: con estimaciones, celdas con pocos datos hacen que el error medido en la misma muestra sea optimista. En la normal, el efecto de condicionar tiene fórmula exacta.
-
----
-
-## Derivación: normal bivariada condicional
-
-Sea $\beta = \Sigma_{21}/\Sigma_{11}$ y $\varepsilon = Y_2 - \mu_2 - \beta (Y_1 - \mu_1)$.
-
-1. $\operatorname{Cov}(\varepsilon, Y_1) = \Sigma_{21} - \beta\,\Sigma_{11} = 0$
-2. $(\varepsilon, Y_1)$ es normal conjunta (transformación lineal) $\Rightarrow$ covarianza cero **implica** independencia
-3. $\operatorname{Var}(\varepsilon) = \Sigma_{22} - 2\beta\Sigma_{21} + \beta^2\Sigma_{11} = \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}$
-
-Entonces $Y_2 \mid Y_1 = y_1 \sim \mathcal{N}\big(\mu_2 + \beta(y_1 - \mu_1),\; \Sigma_{22} - \Sigma_{21}^2/\Sigma_{11}\big)$. $\blacksquare$
-
----
-
-## La derivación, en la figura
-
-![Normal bivariada y su condicional](normal_condicional.png)
-
-Pendiente de la recta: $\beta$. Ancho de la curva roja: $\sqrt{\operatorname{Var}(\varepsilon)}$, el mismo para todo $y_1$. En datos reales, en cambio, el ancho sí puede cambiar.
+La diferencia de la izquierda es $\operatorname{Var}(Y \mid Z) \ge 0$; a la derecha, la covarianza con $Z$ solo ve la parte de $Y$ que $Z$ explica. Pruebas en §1.4.9. Y no solo la media cambia con lo que condicionamos: también la dispersión.
 
 ---
 
@@ -400,23 +377,7 @@ Pendiente de la recta: $\beta$. Ancho de la curva roja: $\sqrt{\operatorname{Var
 
 ![Cuantiles por mes](cuantiles_mes.png)
 
-La distribución condicional al mes cambia de posición **y** de ancho: el invierno es más estrecho que el verano. ¿Por qué el cuantil es el pronóstico correcto para la pérdida asimétrica?
-
----
-
-## Derivación: cada cuantil minimiza $\rho_\tau$
-
-$$
-L(q) = \mathbb{E}\big[\rho_\tau(Y - q)\big] = \tau \int_q^\infty (y - q) f(y)\, dy + (1 - \tau)\int_{-\infty}^q (q - y) f(y)\, dy
-$$
-
-Por la regla de Leibniz (los términos de frontera valen cero):
-
-$$
-L'(q) = -\tau\,\big(1 - F(q)\big) + (1 - \tau)\, F(q) = F(q) - \tau, \qquad L''(q) = f(q) \ge 0
-$$
-
-$L$ es convexa y $L'(q_\tau) = 0$. $\blacksquare$ Comprobémoslo con datos.
+La distribución condicional al mes cambia de posición **y** de ancho: el invierno es más estrecho que el verano. ¿Por qué el cuantil es el pronóstico correcto para la pérdida asimétrica? Comprobémoslo con datos.
 
 ---
 
@@ -424,7 +385,7 @@ $L$ es convexa y $L'(q_\tau) = 0$. $\blacksquare$ Comprobémoslo con datos.
 
 ![Pérdidas promedio contra el pronóstico constante](perdidas.png)
 
-Cada curva es la pérdida promedio en la temperatura de Melbourne; el mínimo cae en el cuantil, la media o la mediana empíricos. Con estas herramientas volvemos al proceso estocástico.
+Cada curva es la pérdida promedio en la temperatura de Melbourne; el mínimo cae en el cuantil, la media o la mediana empíricos. La demostración está en §1.4.11. Con estas herramientas volvemos al proceso estocástico.
 
 ---
 
@@ -442,7 +403,75 @@ $$
 \mu_t = \mathbb{E}[Y_t], \qquad \gamma(s, t) = \operatorname{Cov}(Y_s, Y_t), \qquad \rho(s, t) = \frac{\gamma(s, t)}{\sqrt{\gamma(s, s)\gamma(t, t)}}
 $$
 
-Con 300 realizaciones se estiman; con una sola, no. ¿Y si promediamos en el tiempo?
+Con 300 realizaciones se estiman; con una sola, no. ¿Qué tiene que cumplir el proceso para que una sola baste?
+
+---
+
+# Tema 1.6
+
+Estacionariedad y ergodicidad
+
+---
+
+## i.i.d. = idénticas + independientes
+
+![Los cuatro casos](id_ind.png)
+
+Idénticamente distribuidas → **estacionariedad**. Independientes → **ergodicidad**. Empecemos por lo idéntico.
+
+---
+
+## Estacionariedad estricta
+
+![Distribuciones que no dependen de t](estacionaria.png)
+
+$$
+(Y_{t_1}, \dots, Y_{t_k}) \overset{d}{=} (Y_{t_1 + h}, \dots, Y_{t_k + h}) \quad \text{para todo } k,\ t_1, \dots, t_k,\ h
+$$
+
+Cada $Y_t$ tiene la misma distribución **y** la dependencia solo depende de la distancia (§1.6.2). Pedir todas las distribuciones es mucho; basta con dos momentos.
+
+---
+
+## Estacionariedad débil
+
+![El proceso simulado del tema 1.3 no es estacionario](momentos.png)
+
+$\mathbb{E}[Y_t^2] < \infty$, $\;\mu_t = \mu$, $\;\gamma(s, t) = \gamma(|s - t|)$.
+
+Estricta con $\mathbb{E}Y_t^2 < \infty$ ⇒ débil; en la normal son equivalentes. El proceso simulado **no** es estacionario: $\operatorname{Var}(Y_t) = t$. ¿Cuándo un proceso estacionario no tiene nada que predecir?
+
+---
+
+## Nada que predecir: tres definiciones
+
+| Proceso | Definición | Entre variables |
+|---|---|---|
+| i.i.d. | independientes, misma distribución | $X \perp Y$ |
+| Diferencia de martingala | $\mathbb{E}[Y_t \mid Y_{t-1}, Y_{t-2}, \dots] = 0$ | $\mathbb{E}[Y \mid X] = \mathbb{E}[Y]$ |
+| Ruido blanco | media 0, varianza $\sigma^2$, sin correlación | $\operatorname{Cov}(X, Y) = 0$ |
+
+$$
+\text{i.i.d. (media 0, varianza finita)} \;\Rightarrow\; \text{diferencia de martingala} \;\Rightarrow\; \text{ruido blanco}
+$$
+
+Es la escalera de los tres grados de dependencia, ahora entre pasado y presente.
+
+---
+
+## Las implicaciones no se invierten
+
+![i.i.d., diferencia de martingala y ruido blanco](jerarquia_procesos.png)
+
+Centro: la media no se puede predecir, la dispersión sí. Derecha: cada valor de $t$ par es el cuadrado del anterior; sin correlación, pero predecible. Pruebas en §1.6.3. Falta lo que reemplaza a la independencia.
+
+---
+
+## Ergodicidad
+
+![Promedios temporales en procesos ergódicos y no ergódicos](ergodicidad.png)
+
+Ergódico: el promedio en el tiempo de **una** realización se acerca a $\mathbb{E}[Y_t]$, porque la dependencia se desvanece con la distancia. $Y_t = Z + \varepsilon_t$ es estacionario, pero cada realización se queda en su $Z$ (§1.6.4). Con estacionariedad y ergodicidad, una sola realización basta para aprender del proceso.
 
 ---
 
@@ -454,11 +483,19 @@ $$
 \operatorname{Var}(\bar{Y}) = \frac{1}{T^2} \sum_{s=1}^{T}\sum_{t=1}^{T} \operatorname{Cov}(Y_s, Y_t)
 $$
 
-i.i.d.: $\sigma^2 / T$; con dependencia, $\bar Y$ es unas tres veces más dispersa. En la práctica, además, no hay una serie sino muchas.
+i.i.d.: $\sigma^2 / T$; con dependencia, $\bar Y$ es unas tres veces más dispersa. Desarrollo en §1.6.5. ¿Y si ni siquiera existe la media?
 
 ---
 
-# Tema 1.6
+## Estacionaria sin media
+
+![Promedios de normales y de Cauchy](cauchy.png)
+
+Cauchy i.i.d. es estrictamente estacionaria pero no tiene media, así que no es débilmente estacionaria: el promedio de 1000 valores es tan disperso como el de 10. En la práctica, además, no hay una serie sino muchas.
+
+---
+
+# Tema 1.7
 
 Formato panel
 
@@ -503,7 +540,7 @@ panel = (
 
 ![Tabla larga y gráfica del panel](panel.png)
 
-Cada color es un `unique_id`: un bloque de filas en la tabla = una línea en la gráfica. Ojo con algunos detalles.
+Cada color es un `unique_id`: un bloque de filas en la tabla = una línea en la gráfica. Así se organizan todas las series del curso; algunos detalles causan errores silenciosos.
 
 ---
 
@@ -544,7 +581,7 @@ Con el panel en forma, ¿a dónde vamos con todo esto?
 
 ---
 
-# Tema 1.7
+# Tema 1.8
 
 El arco del curso
 
@@ -570,4 +607,5 @@ Hilo común: aproximar la distribución del futuro dado el pasado y elegir media
 
 - Si revuelves el orden de los días, ¿qué cambia en la figura de Melbourne?
 - ¿Qué es $\omega$ en una serie de tu trabajo? ¿Tiene sentido "otra realización"?
+- ¿Te parece ergódica la temperatura mínima de Melbourne? ¿Y el CO₂ per cápita de México?
 - ¿Cuándo te importa más no quedarte corto que pasarte? ¿Qué cuantil pronosticarías?

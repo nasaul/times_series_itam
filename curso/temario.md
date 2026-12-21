@@ -25,8 +25,8 @@ Clase 1 (lun), Clase 2 (mié) y Laboratorio (jue), 19:00–20:30. Fechas en [cal
 
 | Sem | Fechas | Tema | Bloque |
 |---|---|---|---|
-| 1 | 11–14 ene | Qué es una serie de tiempo; formato panel (`unique_id`, `ds`, `y`); repaso de probabilidad | Fundamentos |
-| 2 | 18–21 ene | Autocorrelación, estacionariedad, ruido blanco, caminata aleatoria; ACF/PACF | Fundamentos |
+| 1 | 11–14 ene | Qué es una serie de tiempo; formato panel (`unique_id`, `ds`, `y`); repaso de probabilidad; estacionariedad, ergodicidad, ruido blanco y diferencias de martingala | Fundamentos |
+| 2 | 18–21 ene | Autocorrelación, caminata aleatoria; ACF/PACF | Fundamentos |
 | 3 | 25–28 ene | Baselines (naive, naive estacional, drift); métricas; validación cruzada temporal | Fundamentos |
 | 4 | 3–4 feb | *(1 clase: lun 1 feriado)* Descomposición STL/MSTL; transformaciones Box-Cox | Fundamentos |
 | 5 | 8–11 feb | Suavizamiento exponencial: SES, Holt, Holt-Winters, ETS | Clásicos |
