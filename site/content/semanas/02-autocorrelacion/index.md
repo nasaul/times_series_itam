@@ -155,7 +155,7 @@ Con una sola realización $y_1, \dots, y_T$ estimamos $\gamma$ y $\rho$ con prom
 - **En distribución:** $X_T \to X$ si $\mathbb{P}(X_T \le x) \to \mathbb{P}(X \le x)$ en todo $x$ donde el límite es continuo. Para vectores, lo mismo con la función de distribución conjunta. Dice que la **forma** del histograma de $X_T$ se acerca a la de $X$; no dice nada, por sí sola, sobre la media ni la varianza de $X_T$.
 - **Tamaños.** $a_T = O(r_T)$ significa $|a_T| \le C\, r_T$ para una constante $C$. $X_T = O_p(r_T)$ es la versión aleatoria: para cada $\eta > 0$ hay un $K$ con $\mathbb{P}(|X_T| > K\, r_T) \le \eta$ para todo $T$. Por Markov, basta con $\mathbb{E}|X_T| \le C\, r_T$ o $\mathbb{E}[X_T^2] \le C\, r_T^2$. Si $r_T \to 0$, implica convergencia a cero en probabilidad.
 
-Usaremos tres teoremas citados (Brockwell y Davis, 1991, cap. 6). **Ley de los grandes números:** el promedio de variables i.i.d. con media finita converge a esa media en probabilidad. **Funciones continuas:** si $X_T \to X$ (en probabilidad o en distribución) y $g$ es continua, $g(X_T) \to g(X)$. **Slutsky:** si $X_T \to X$ en distribución, $A_T \to a$ y $B_T \to 0$ en probabilidad, entonces $A_T X_T + B_T \to a\,X$ en distribución.
+Usaremos cuatro teoremas citados (Brockwell y Davis, 1991, cap. 6). **Ley de los grandes números:** el promedio de variables i.i.d. con media finita converge a esa media en probabilidad. **Teorema central del límite:** si además tienen varianza finita $\sigma^2$, $\sqrt{T}\,(\bar X_T - \mu) \to \mathcal{N}(0, \sigma^2)$ en distribución, donde $\bar X_T$ es el promedio y $\mu$ la media. **Funciones continuas:** si $X_T \to X$ (en probabilidad o en distribución) y $g$ es continua, $g(X_T) \to g(X)$. **Slutsky:** si $X_T \to X$ en distribución, $A_T \to a$ y $B_T \to 0$ en probabilidad, entonces $A_T X_T + B_T \to a\,X$ en distribución. Los dos últimos valen igual si $X_T$ y $B_T$ son vectores y $A_T$ es una matriz.
 {{< /callout >}}
 
 En §1.6.4 definimos la ergodicidad para la media; aquí necesitamos la misma idea para las covarianzas: que, para cada $h$ fijo, $\hat\gamma(h) \to \gamma(h)$ en probabilidad cuando $T \to \infty$. Lo tomamos como **supuesto** sobre el proceso. Con $\bar y = \frac{1}{T}\sum_{t=1}^T y_t$,
@@ -164,7 +164,7 @@ $$
 \hat\gamma(h) = \frac{1}{T} \sum_{t=1}^{T-h} (y_{t+h} - \bar y)(y_t - \bar y), \qquad \hat\rho(h) = \frac{\hat\gamma(h)}{\hat\gamma(0)}, \qquad 0 \le h < T,
 $$
 
-y $\hat\gamma(-h) = \hat\gamma(h)$. La gráfica de $\hat\rho(h)$ contra $h$ se llama **correlograma**.
+$\hat\gamma(-h) = \hat\gamma(h)$ y $\hat\gamma(h) = 0$ si $|h| \ge T$, donde no hay pares que promediar. La gráfica de $\hat\rho(h)$ contra $h$ se llama **correlograma**.
 
 ![El correlograma de Melbourne junta todas las nubes](correlograma.png)
 
@@ -268,7 +268,7 @@ En general, la esperanza de un cociente no es el cociente de las esperanzas. Per
 $$
 \mathbb{P}\big(\lVert\mathbf{W}\rVert \le c,\ \mathbf{W}/\lVert\mathbf{W}\rVert \in A\big) = \Big(\int_0^c g(r)\, r^{n-1}\, dr\Big)\Big(\int_A dS(\mathbf{u})\Big),
 $$
-un producto de una función de $c$ por una función de $A$. $\blacksquare$
+un producto $F(c)\,G(A)$. Para ver que los factores son las dos probabilidades, sean $F_\infty$ el límite de $F(c)$ cuando $c \to \infty$ y $G_{\text{tot}}$ el valor de $G$ en la esfera completa. Con $A$ la esfera completa, $\mathbb{P}(\lVert\mathbf{W}\rVert \le c) = F(c)\,G_{\text{tot}}$; con $c \to \infty$, $\mathbb{P}(\mathbf{W}/\lVert\mathbf{W}\rVert \in A) = F_\infty\,G(A)$; con las dos cosas, $F_\infty\,G_{\text{tot}} = 1$. El producto de las dos probabilidades es entonces $F(c)\,G(A)$, la probabilidad conjunta. $\blacksquare$
 
 **Proposición.** Si $Y_1, \dots, Y_T$ son i.i.d. $\mathcal{N}(\mu, \sigma^2)$ y $T \ge 3$, para $1 \le h < T$
 $$
@@ -330,7 +330,7 @@ Slutsky dice que $\sqrt{T}\,\hat\rho(h)$ y $\sqrt{T}\,S_h/\sigma^2$ tienen el mi
 
 *Paso 3 (citado): el vector $\sqrt{T}\,(S_1, \dots, S_H)/\sigma^2$ converge en distribución a $\mathcal{N}(\mathbf{0}, \mathbf{I}_H)$.* Los productos $Y_{t+h}Y_t$ no son independientes entre sí ($Y_{t+h}Y_t$ y $Y_{t+2h}Y_{t+h}$ comparten un factor), así que no basta el teorema central del límite para variables i.i.d.; hace falta una versión para dependencia de alcance finito. El teorema completo es un caso particular de la **fórmula de Bartlett** (Brockwell y Davis, 1991, teorema 7.2.2), que da el límite de $\hat\rho$ para una clase amplia de procesos estacionarios construidos con choques i.i.d.
 
-El paso 1 da la varianza del límite; la figura muestra su forma.
+El paso 1 hace plausible que la varianza del límite sea 1, pero no lo prueba: la convergencia en distribución no obliga a que las varianzas converjan. Quien lo garantiza es el paso 3, el citado. La figura muestra la forma del límite.
 
 ![Bandas ±1.96/√T con 2000 series de ruido blanco i.i.d.](bandas.png)
 
@@ -360,26 +360,26 @@ en distribución, con $H$ fijo y $T \to \infty$. Es el estadístico de Box–Pie
 
 **Paso 2: una varianza más precisa.** Con $T$ moderado, $1/T$ exagera la varianza de $\hat\rho(h)$, sobre todo en rezagos grandes. En un caso ideal se puede calcular exactamente.
 
-**Proposición.** Si $Y_1, \dots, Y_T$ son i.i.d. $\mathcal{N}(0, \sigma^2)$, con media **conocida** e igual a cero, y $R_h = \sum_{t=1}^{T-h} Y_{t+h} Y_t \big/ \sum_{t=1}^T Y_t^2$ con $1 \le h < T$, entonces $\mathbb{E}[R_h] = 0$ y
+**Proposición.** Si $Y_1, \dots, Y_T$ son i.i.d. $\mathcal{N}(0, \sigma^2)$, con media **conocida** e igual a cero, y $\tilde\rho(h) = \sum_{t=1}^{T-h} Y_{t+h} Y_t \big/ \sum_{t=1}^T Y_t^2$ con $1 \le h < T$, entonces $\mathbb{E}[\tilde\rho(h)] = 0$ y
 $$
-\operatorname{Var}(R_h) = \frac{T - h}{T(T + 2)} .
+\operatorname{Var}(\tilde\rho(h)) = \frac{T - h}{T(T + 2)} .
 $$
 
 *Demostración.* Sean $N_h$ el numerador y $D$ el denominador.
 
 - *Numerador.* Por el paso 1 de §2.1.6, $\mathbb{E}[N_h] = 0$ y $\mathbb{E}[N_h^2] = (T - h)\,\sigma^4$.
 - *Denominador.* $\mathbb{E}[D] = T\sigma^2$ y, como $\mathbb{E}[Y_t^4] = 3\sigma^4$ en la normal, $\operatorname{Var}(Y_t^2) = 3\sigma^4 - \sigma^4 = 2\sigma^4$ y $\operatorname{Var}(D) = 2T\sigma^4$. Entonces $\mathbb{E}[D^2] = 2T\sigma^4 + T^2\sigma^4 = T(T + 2)\,\sigma^4$.
-- *Cociente.* $R_h$ no cambia si multiplicamos $(Y_1, \dots, Y_T)$ por una constante positiva: solo depende de su dirección. Por el lema de §2.1.5, es independiente de $D$, el cuadrado de su longitud. De $N_h = R_h D$ salen
+- *Cociente.* $\tilde\rho(h)$ no cambia si multiplicamos $(Y_1, \dots, Y_T)$ por una constante positiva: solo depende de su dirección. Por el lema de §2.1.5, es independiente de $D$, el cuadrado de su longitud. De $N_h = \tilde\rho(h) D$ salen
 $$
-0 = \mathbb{E}[N_h] = \mathbb{E}[R_h]\,\mathbb{E}[D], \qquad \mathbb{E}[N_h^2] = \mathbb{E}[R_h^2]\,\mathbb{E}[D^2],
+0 = \mathbb{E}[N_h] = \mathbb{E}[\tilde\rho(h)]\,\mathbb{E}[D], \qquad \mathbb{E}[N_h^2] = \mathbb{E}[\tilde\rho(h)^2]\,\mathbb{E}[D^2],
 $$
-y despejando, $\mathbb{E}[R_h] = 0$ y $\mathbb{E}[R_h^2] = \frac{T-h}{T(T+2)}$. $\blacksquare$
+y despejando, $\mathbb{E}[\tilde\rho(h)] = 0$ y $\mathbb{E}[\tilde\rho(h)^2] = \frac{T-h}{T(T+2)}$. $\blacksquare$
 
 **Paso 3: el estadístico.** Dividiendo cada $\hat\rho(h)^2$ entre esa varianza y sumando, queda el estadístico de **Ljung–Box**:
 $$
 Q = T(T + 2)\sum_{h=1}^H \frac{\hat\rho(h)^2}{T - h} .
 $$
-$Q$ usa $\hat\rho(h)$, que resta $\bar y$, y no $R_h$; la proposición solo motiva los pesos. Lo que justifica la prueba es el límite:
+$Q$ usa $\hat\rho(h)$, que resta $\bar y$, y no $\tilde\rho(h)$; la proposición solo motiva los pesos. Lo que justifica la prueba es el límite:
 
 **Proposición.** Si $Y_1, Y_2, \dots$ son i.i.d. con varianza finita y positiva y $H$ es fijo, $Q \to \chi^2_H$ en distribución cuando $T \to \infty$.
 
@@ -412,7 +412,11 @@ La ACF muestral es una fórmula: siempre devuelve números. El problema es qué 
 $$
 \operatorname{Cov}(Y_{t+h}, Y_t) = \operatorname{Cov}(\varepsilon_{t+h}, \varepsilon_t) = 0,
 $$
-porque $0.01\,t$ es una constante para cada $t$. Sin embargo, $\hat\rho(1) = 0.58$ y $\hat\rho(20) = 0.48$. La covarianza verdadera mide desviaciones respecto de $\mu_t = 0.01\,t$; la muestral, respecto de un solo $\bar y$. Sea $\bar\mu$ el promedio de las $\mu_t$. Como $Y_t - \bar Y = (\mu_t - \bar\mu) + (\varepsilon_t - \bar\varepsilon)$ y, por §2.1.5, $\mathbb{E}[(\varepsilon_{t+h} - \bar\varepsilon)(\varepsilon_t - \bar\varepsilon)] = -\sigma^2/T$ para $h \ge 1$,
+porque $0.01\,t$ es una constante para cada $t$. Sin embargo, $\hat\rho(1) = 0.58$ y $\hat\rho(20) = 0.48$. La covarianza verdadera mide desviaciones respecto de $\mu_t = 0.01\,t$; la muestral, respecto de un solo $\bar y$. Sea $\bar\mu$ el promedio de las $\mu_t$. Tenemos $Y_t - \bar Y = (\mu_t - \bar\mu) + (\varepsilon_t - \bar\varepsilon)$. Para $h \ge 1$, como $\mathbb{E}[\varepsilon_t\bar\varepsilon] = \sigma^2/T$ y $\mathbb{E}[\bar\varepsilon^2] = \sigma^2/T$, abriendo el producto,
+$$
+\mathbb{E}[(\varepsilon_{t+h} - \bar\varepsilon)(\varepsilon_t - \bar\varepsilon)] = 0 - \frac{\sigma^2}{T} - \frac{\sigma^2}{T} + \frac{\sigma^2}{T} = -\frac{\sigma^2}{T} .
+$$
+Los productos de $\mu_t - \bar\mu$, que es constante, por ruido tienen esperanza cero, así que
 $$
 \mathbb{E}\big[(Y_{t+h} - \bar Y)(Y_t - \bar Y)\big] = (\mu_{t+h} - \bar\mu)(\mu_t - \bar\mu) - \frac{\sigma^2}{T},
 $$
@@ -422,9 +426,9 @@ que para rezagos cortos es positivo en casi todo $t$: salvo cerca del centro de 
 $$
 \tfrac12\,(0.8)^h + \tfrac12\,(-0.8)^h + O(h/T) = \begin{cases} 0.8^h + O(h/T) & h \text{ par} \\ O(h/T) & h \text{ impar,} \end{cases}
 $$
-donde el error viene de los $h$ pares que cruzan el cambio.
+donde el error viene de las $h$ parejas $(t, t+h)$ que cruzan el cambio: $t$ en la primera mitad y $t + h$ en la segunda.
 
-En la simulación, $\hat\rho(1)$ vale $0.85$ en la primera mitad, $-0.74$ en la segunda y $0.22$ en toda la serie; $\hat\rho(2)$ vale $0.71$, $0.54$ y $0.64$. ¿Por qué $0.22$ y no cerca de cero? Porque la autocovarianza muestral de toda la serie suma las de las dos mitades (salvo los $h$ pares que cruzan y la pequeña diferencia entre las medias), así que cada mitad pesa según su varianza **muestral** $v_i$:
+En la simulación, $\hat\rho(1)$ vale $0.85$ en la primera mitad, $-0.74$ en la segunda y $0.22$ en toda la serie; $\hat\rho(2)$ vale $0.71$, $0.54$ y $0.64$. ¿Por qué $0.22$ y no cerca de cero? Porque la autocovarianza muestral de toda la serie suma las de las dos mitades (salvo las $h$ parejas que cruzan el cambio y la pequeña diferencia entre las medias), así que cada mitad pesa según su varianza **muestral** $v_i$:
 $$
 \hat\rho(h) \approx \frac{v_1\,\hat\rho_1(h) + v_2\,\hat\rho_2(h)}{v_1 + v_2} .
 $$
@@ -737,7 +741,11 @@ La definición pide dos proyecciones por cada $k$. Hay una forma equivalente, m�
 
 *Sobre la notación.* En $\phi_{kj}$ el primer índice dice cuántos rezagos usa la proyección y el segundo a cuál pertenece el coeficiente. No confundir con $\phi$ o $\phi_1, \phi_2, \dots$ con un solo índice, que son los coeficientes de la **ecuación** que define a un proceso. En general son distintos: al agregar un rezago, todos los $\phi_{kj}$ pueden cambiar.
 
-*Sobre la hipótesis.* Si $\boldsymbol{\Gamma}_{k+1}$ es definida positiva, también lo son $\boldsymbol{\Gamma}_k$ y $\boldsymbol{\Gamma}_{k-1}$ (basta usar vectores con ceros al final), así que las proyecciones existen y son únicas. Además $U$ y $V$ son combinaciones lineales no nulas de $(Y_t, \dots, Y_{t-k})$, y por eso $\operatorname{Var}(U) > 0$ y $\operatorname{Var}(V) > 0$.
+![Coeficientes al proyectar sobre uno y sobre dos rezagos](pacf_ultimo.png)
+
+La figura usa la serie simulada de §2.3.1. Con un rezago, el coeficiente es $0.80$. Al agregar $Y_{t-2}$, el de $Y_{t-1}$ cambia a $0.83$ y el nuevo, $\phi_{22}$, vale $-0.04$: lo mismo que la correlación de residuos que calculamos allí.
+
+*Sobre la hipótesis.* $\boldsymbol{\Gamma}_{k+1}$ siempre es semidefinida positiva (§2.1.3): sus eigenvalores son $\ge 0$. Ser invertible es que ninguno sea cero, así que aquí **invertible equivale a definida positiva**. Y si $\boldsymbol{\Gamma}_{k+1}$ es definida positiva, también lo son $\boldsymbol{\Gamma}_k$ y $\boldsymbol{\Gamma}_{k-1}$ (basta usar vectores con ceros al final), así que las proyecciones existen y son únicas. Además $U$ y $V$ son combinaciones lineales no nulas de $(Y_t, \dots, Y_{t-k})$, y por eso $\operatorname{Var}(U) > 0$ y $\operatorname{Var}(V) > 0$.
 
 *Demostración.* Escribimos $X = Y_{t-k}$ y usamos $V$, $U$ y $\mathbf{Z}$ de la definición (si $k = 1$, $\mathbf{Z}$ es vacío y las proyecciones sobre $1$ son las medias).
 
@@ -793,7 +801,7 @@ $$
 \begin{pmatrix} \phi_{k1} \\ \phi_{k2} \\ \vdots \\ \phi_{kk} \end{pmatrix} =
 \underbrace{\begin{pmatrix} \gamma(1) \\ \gamma(2) \\ \vdots \\ \gamma(k) \end{pmatrix}}_{\boldsymbol{\gamma}_k},
 $$
-y $\alpha(k)$ es la última entrada de $\boldsymbol{\Gamma}_k^{-1}\boldsymbol{\gamma}_k$. Dividiendo todo entre $\gamma(0)$ se puede usar $\rho$ en lugar de $\gamma$. La matriz es la de Toeplitz de §2.1.3, invertible por el lema de §2.3.2. Para obtener $\alpha(1), \dots, \alpha(K)$ se resuelven $K$ sistemas, uno por cada $k$.
+y $\alpha(k)$ es la última entrada de $\boldsymbol{\Gamma}_k^{-1}\boldsymbol{\gamma}_k$. Dividiendo todo entre $\gamma(0)$ se puede usar $\rho$ en lugar de $\gamma$. La matriz es la de Toeplitz de §2.1.3, invertible por la hipótesis del teorema de §2.3.3 (que en los procesos de la semana se cumple por el lema de §2.3.2). Para obtener $\alpha(1), \dots, \alpha(K)$ se resuelven $K$ sistemas, uno por cada $k$.
 
 *$k = 1$:* $\gamma(0)\,\phi_{11} = \gamma(1)$, así que $\alpha(1) = \rho(1)$, como en la definición.
 
@@ -887,7 +895,7 @@ Y_t = \phi_1 Y_{t-1} + \phi_2 Y_{t-2} + \phi_{365} Y_{t-365} + \varepsilon_t,
 $$
 con $\phi_1 = 0.5$, $\phi_2 = 0.2$ y $\phi_{365} = 0.25$, donde $\varepsilon_t$ es ruido blanco con varianza $\sigma^2 > 0$ y no está correlacionado con el pasado de $Y$.
 
-*¿Existe?* **Teorema (citado; Brockwell y Davis, 1991, sec. 3.1).** Si $\{\varepsilon_t\}_{t\in\mathbb{Z}}$ es ruido blanco y $\sum_{j=1}^p |\phi_j| < 1$, la ecuación $Y_t = \sum_{j=1}^p \phi_j Y_{t-j} + \varepsilon_t$ tiene una única solución débilmente estacionaria, y en ella $\varepsilon_t$ no está correlacionado con $Y_{t-1}, Y_{t-2}, \dots$ Aquí la suma es $0.95$. (La condición es suficiente, no necesaria; con $p = 1$ es la de §2.1.2.) Por la parte (a) del lema de §2.3.2, todas las $\boldsymbol{\Gamma}_k$ son invertibles.
+*¿Existe?* **Teorema (citado; Brockwell y Davis, 1991, sec. 3.1).** Si $\{\varepsilon_t\}_{t\in\mathbb{Z}}$ es ruido blanco y $\sum_{j=1}^p |\phi_j| < 1$, la ecuación $Y_t = \sum_{j=1}^p \phi_j Y_{t-j} + \varepsilon_t$ tiene una única solución débilmente estacionaria, y en ella $\varepsilon_t$ no está correlacionado con $Y_{t-1}, Y_{t-2}, \dots$ Aquí la suma es $0.95$. Es consecuencia de su teorema 3.1.1, que pide que el polinomio $1 - \sum_{j=1}^p \phi_j z^j$ no se anule en ningún número complejo con $|z| \le 1$: ahí $\big|\sum_j \phi_j z^j\big| \le \sum_j |\phi_j|\,|z|^j \le \sum_j |\phi_j| < 1$. (La condición es suficiente, no necesaria; con $p = 1$ es la de §2.1.2.) Por la parte (a) del lema de §2.3.2, todas las $\boldsymbol{\Gamma}_k$ son invertibles.
 
 **Los rezagos intermedios tienen coeficiente cero.** Proyectemos $Y_t$ sobre $Y_{t-1}, \dots, Y_{t-k}$ con $k \ge 365$. El candidato $\phi_1 Y_{t-1} + \phi_2 Y_{t-2} + \phi_{365} Y_{t-365}$ es una combinación lineal de esos rezagos y su error es $\varepsilon_t$, con media cero y no correlacionado con ninguno. Cumple las condiciones de primer orden de §1.4.8 y, por unicidad, **es** la proyección. Los coeficientes de los rezagos 3 a 364 son cero, y leyendo el último coeficiente (§2.3.3),
 $$
@@ -940,7 +948,7 @@ donde aquí $\Gamma$ es la función gamma. Sumando las $p$ entradas, $\frac{p}{n
 
 **Cada coeficiente cuesta cerca de $\sigma^2/n$, sirva o no:** con $p$ fijo y $n \to \infty$, $n \cdot \frac{p}{n-p-1} \to p$, y el error es $\sigma^2(1 + p/n)$ salvo términos de orden $1/n^2$.
 
-**¿Y con rezagos?** Los renglones de $\mathbf{X}$ son ventanas de la misma serie, que no son independientes, así que la proposición es una referencia, no un teorema para este caso. Lo que se sabe es asintótico. **Teorema (citado; Hayashi, 2000, cap. 2, proposición 2.1).** Sean $\mathbf{x}_t$ los regresores, con $(y_t, \mathbf{x}_t)$ estrictamente estacionario y ergódico (es decir, los promedios temporales de cualquier función con media finita convergen a su esperanza) y $\boldsymbol\Sigma = \mathbb{E}[\mathbf{x}_t\mathbf{x}_t^\top]$ invertible. Si $\mathbf{x}_t\varepsilon_t$ es una diferencia de martingala con segundos momentos finitos y $\mathbb{E}[\varepsilon_t^2 \mid \mathbf{x}_t] = \sigma^2$, entonces, con $p$ fijo, $\sqrt{n}\,(\hat{\boldsymbol\beta} - \boldsymbol\beta) \to \mathcal{N}(\mathbf{0}, \sigma^2\boldsymbol\Sigma^{-1})$ en distribución. Si se sustituye $\operatorname{Var}(\hat{\boldsymbol\beta})$ por $\frac{\sigma^2}{n}\boldsymbol\Sigma^{-1}$ en el paso 2 (*heurística*: convergencia en distribución no implica convergencia de varianzas), sale otra vez $\sigma^2\operatorname{tr}(\boldsymbol\Sigma\boldsymbol\Sigma^{-1})/n = \sigma^2 p/n$.
+**¿Y con rezagos?** Los renglones de $\mathbf{X}$ son ventanas de la misma serie, que no son independientes, así que la proposición es una referencia, no un teorema para este caso. Lo que se sabe es asintótico. **Teorema (citado; Hayashi, 2000, proposición 2.1 y sec. 2.6, que trata el caso de varianza condicional constante).** Sean $\mathbf{x}_t$ los regresores, con $(y_t, \mathbf{x}_t)$ estrictamente estacionario y ergódico (es decir, los promedios temporales de cualquier función con media finita convergen a su esperanza) y $\boldsymbol\Sigma = \mathbb{E}[\mathbf{x}_t\mathbf{x}_t^\top]$ invertible. Si $\mathbf{x}_t\varepsilon_t$ es una diferencia de martingala con segundos momentos finitos y $\mathbb{E}[\varepsilon_t^2 \mid \mathbf{x}_t] = \sigma^2$, entonces, con $p$ fijo, $\sqrt{n}\,(\hat{\boldsymbol\beta} - \boldsymbol\beta) \to \mathcal{N}(\mathbf{0}, \sigma^2\boldsymbol\Sigma^{-1})$ en distribución. Si se sustituye $\operatorname{Var}(\hat{\boldsymbol\beta})$ por $\frac{\sigma^2}{n}\boldsymbol\Sigma^{-1}$ en el paso 2 (*heurística*: convergencia en distribución no implica convergencia de varianzas), sale otra vez $\sigma^2\operatorname{tr}(\boldsymbol\Sigma\boldsymbol\Sigma^{-1})/n = \sigma^2 p/n$.
 
 Con 10 años de datos diarios quedan $n = 3650 - 365 = 3285$ observaciones útiles. La aproximación $p/n$ da $365/3285 \approx 0.11$ y la fórmula del caso ideal, $\frac{365}{3285 - 366} \approx 0.125$. (La constante agrega apenas cerca de $1/n$.)
 
@@ -986,9 +994,19 @@ $$
 
 - *Recta por recta:* $Tw\,\lambda_T(h)$.
 - *Recta por ruido (dos sumas):* tienen la forma $\sum_t c_t(\varepsilon_t - \bar\varepsilon)$, donde los $c_t$ son valores de $m$ y ceros. Es igual a $\sum_t (c_t - \bar c)\varepsilon_t$, con media cero y varianza $\sigma^2\sum_t(c_t - \bar c)^2 \le \sigma^2 T w$. Divididas entre $T(w + \sigma^2)$ tienen desviación estándar a lo más $\frac{\sigma\sqrt{w}}{(w + \sigma^2)\sqrt{T}} \le \frac{1}{2\sqrt{T}}$, porque $2\sigma\sqrt{w} \le w + \sigma^2$.
-- *Ruido por ruido:* es $T$ veces la autocovarianza muestral de $\varepsilon$. Por el paso 1 de §2.1.6, $\operatorname{Var}(T S_h) = (T-h)\sigma^4 \le T\sigma^4$ para todo $h$, y el paso 2 muestra que restar la media agrega algo menor; así que es $O_p(\sqrt{T})$. Dividida entre $T(w + \sigma^2) \ge T\sigma^2$ es $O_p(1/\sqrt{T})$.
+- *Ruido por ruido:* es $T$ veces la autocovarianza muestral de $\varepsilon$. Por el paso 1 de §2.1.6, $\operatorname{Var}(T S_h) = (T-h)\sigma^4 \le T\sigma^4$ para todo $h$, así que $T S_h = O_p(\sqrt{T})$. Restar la media agrega $-(T+h)\,\bar\varepsilon^2 + \bar\varepsilon R_h$ (la identidad de §2.1.5, con $R_h$ la suma de los primeros $h$ y los últimos $h$ choques). Como $h < T$ y, igual que en el paso 2 de §2.1.6, $\operatorname{Var}(R_h) \le (2h)^2\sigma^2$, las cotas no dependen de $h$:
+$$
+\mathbb{E}\big|(T+h)\,\bar\varepsilon^2\big| = \frac{(T+h)\,\sigma^2}{T} \le 2\sigma^2, \qquad \mathbb{E}\big|\bar\varepsilon R_h\big| \le \frac{\sigma}{\sqrt{T}}\cdot 2h\sigma \le 2\sigma^2\sqrt{T} .
+$$
+  Por Markov, la suma completa es $O_p(\sqrt{T})$. Dividida entre $T(w + \sigma^2) \ge T\sigma^2$ es $O_p(1/\sqrt{T})$.
 
-En el denominador pasa lo mismo con $h = 0$: $Tw$, un término cruzado del mismo tamaño y $\sum_t(\varepsilon_t - \bar\varepsilon)^2 = T\sigma^2 + O_p(\sqrt{T})$, donde se usa el cuarto momento, porque $\operatorname{Var}(\sum_t \varepsilon_t^2) \le T\,\mathbb{E}[\varepsilon_t^4]$. Dividiendo ambos entre $T(w + \sigma^2)$, el numerador es $\frac{w}{w+\sigma^2}\lambda_T(h) + O_p(1/\sqrt{T})$ y el denominador $1 + O_p(1/\sqrt{T})$. $\blacksquare$
+En el denominador pasa lo mismo con $h = 0$: $Tw$, un término cruzado del mismo tamaño y $\sum_t(\varepsilon_t - \bar\varepsilon)^2 = T\sigma^2 + O_p(\sqrt{T})$, donde se usa el cuarto momento, porque $\operatorname{Var}(\sum_t \varepsilon_t^2) \le T\,\mathbb{E}[\varepsilon_t^4]$. Dividiendo ambos entre $T(w + \sigma^2)$, el numerador es $\frac{w}{w+\sigma^2}\lambda_T(h) + O_p(1/\sqrt{T})$ y el denominador $1 + O_p(1/\sqrt{T})$.
+
+Falta dividir. Sean $a = \frac{w}{w+\sigma^2}\lambda_T(h)$ y $X$, $Y$ los dos errores, ambos $O_p(1/\sqrt{T})$. Entonces
+$$
+\frac{a + X}{1 + Y} - a = \frac{X - a\,Y}{1 + Y} = O_p\Big(\frac{1}{\sqrt{T}}\Big),
+$$
+porque $|a| \le 1$ (por Cauchy–Schwarz, $|\lambda_T(h)| \le 1$) y $1/(1 + Y) = O_p(1)$, ya que $Y \to 0$ en probabilidad. $\blacksquare$
 
 En la práctica se lee así:
 $$
@@ -1023,7 +1041,7 @@ $$
 $$
 \sum_{t=1}^{T-h}\cos(\omega t)\cos(\omega(t + h)) = \frac{T - h}{2} \cos(\omega h) + \frac12 \sum_{t=1}^{T-h}\cos(2\omega t + \omega h),
 $$
-y por el lema la última suma está acotada por una constante. El lema, con $\omega/2$ en lugar de $\omega$, también acota $\sum_t \cos(\omega t)$, así que $\bar y = O(1/T) + \bar\varepsilon = O_p(1/\sqrt{T})$ y centrar cambia $\hat\gamma(h)$ en $O_p(1/T)$. Las sumas de coseno por ruido tienen media cero y varianza a lo más $T A^2\sigma^2$, y la de ruido por ruido es $O_p(\sqrt{T})$, como en §2.4.1. Entonces $\hat\gamma(h) = \frac{T-h}{T}\cdot\frac{A^2}{2}\cos(\omega h) + O_p(1/\sqrt{T})$ y, con $h = 0$, $\hat\gamma(0) = \frac{A^2}{2} + \sigma^2 + O_p(1/\sqrt{T})$. Dividiendo sale el resultado. $\blacksquare$
+y por el lema la última suma está acotada por una constante. El lema, con $\omega/2$ en lugar de $\omega$, también acota $\sum_t \cos(\omega t)$, así que $\bar y = O(1/T) + \bar\varepsilon = O_p(1/\sqrt{T})$ y centrar cambia $\hat\gamma(h)$ en $O_p(1/T)$. Las sumas de coseno por ruido tienen media cero y varianza a lo más $T A^2\sigma^2$, y la de ruido por ruido es $O_p(\sqrt{T})$, como en §2.4.1. Entonces $\hat\gamma(h) = \frac{T-h}{T}\cdot\frac{A^2}{2}\cos(\omega h) + O_p(1/\sqrt{T})$ y, con $h = 0$, $\hat\gamma(0) = \frac{A^2}{2} + \sigma^2 + O_p(1/\sqrt{T})$. Dividiendo ambas entre $\frac{A^2}{2} + \sigma^2$, el cociente tiene la forma $(a + X)/(1 + Y)$ de §2.4.1, con $a = \frac{T-h}{T}\cdot\frac{A^2/2}{A^2/2+\sigma^2}\cos(\omega h)$ y $|a| \le 1$, y la misma cuenta da el resultado. $\blacksquare$
 
 *El caso $m = 2$* es distinto porque $\cos(\pi t) = (-1)^t$ y $\cos^2(\pi t) = 1$, no $\frac12$ en promedio: la misma cuenta da $\hat\rho(h) \approx \frac{T-h}{T}\cdot\frac{A^2}{A^2 + \sigma^2}(-1)^h$.
 

@@ -531,6 +531,26 @@ ax[2].set_xlabel("$y_{t-2} - L(Y_{t-2} \\mid 1, Y_{t-1})$")
 ax[2].set_ylabel("$y_t - L(Y_t \\mid 1, Y_{t-1})$")
 guarda(fig, "pacf_idea.png")
 
+# La misma serie, ahora con una sola proyección: el último coeficiente da la misma alpha(2).
+unos = np.ones(len(hoy))
+c1 = np.linalg.lstsq(np.column_stack([unos, ayer]), hoy, rcond=None)[0][1:]
+c2 = np.linalg.lstsq(np.column_stack([unos, ayer, antier]), hoy, rcond=None)[0][1:]
+assert abs(c2[1] - np.corrcoef(u, v)[0, 1]) < 0.005
+fig, ax = plt.subplots(1, 2, figsize=(11, 3.4), sharey=True, gridspec_kw={"width_ratios": [1, 2]})
+for a, c, nombres, tit in [(ax[0], c1, ["$\\phi_{11}$, de $y_{t-1}$"], "Un rezago: $\\alpha(1) = \\phi_{11}$"),
+                           (ax[1], c2, ["$\\phi_{21}$, de $y_{t-1}$", "$\\phi_{22}$, de $y_{t-2}$"],
+                            "Dos rezagos: $\\alpha(2) = \\phi_{22}$")]:
+    barras = a.bar(nombres, c, width=0.45, color=[GRIS] * (len(c) - 1) + ["C3"])
+    a.bar_label(barras, fmt="%.2f", padding=4, fontsize=13)
+    a.axhline(0, color="k", lw=0.8)
+    a.set_xlim(-0.6, len(c) - 0.4)
+    a.set_ylim(-0.2, 1.05)
+    a.set_title(tit, fontsize=13)
+    a.tick_params(axis="x", labelsize=13, length=0)
+ax[0].set_ylabel("coeficiente")
+guarda(fig, "pacf_ultimo.png")
+print("coeficientes con uno y dos rezagos:", c1.round(3), c2.round(3), "corr residuos", np.corrcoef(u, v)[0, 1].round(3))
+
 # Dos cálculos de la PACF muestral de las manchas solares: coinciden.
 sol = manchas["Sunspots"].to_numpy()
 H = 30
