@@ -268,17 +268,25 @@ $L$: proyección lineal de la semana 1 (§1.4.8). Sin intermedios, $\alpha(1) = 
 
 ---
 
-## Un atajo: la PACF es el último coeficiente de una proyección
+## Un atajo: proyectar sobre los dos rezagos a la vez
 
 $$
 L(Y_t \mid 1, Y_{t-1}, Y_{t-2}) = \beta_0 + \phi_{21}\, Y_{t-1} + \phi_{22}\, Y_{t-2} \quad\Longrightarrow\quad \alpha(2) = \phi_{22}
 $$
 
-En $\phi_{kj}$, $k$ es cuántos rezagos usa la proyección y $j$, a cuál pertenece el coeficiente. **Teorema:** $\alpha(k) = \phi_{kk}$, el del último rezago (§2.3.3).
+![Coeficientes al proyectar sobre uno y sobre dos rezagos](pacf_ultimo.png)
+
+Es la misma serie: el coeficiente de antier da el mismo $-0.04$ que la correlación de residuos. En $\phi_{kj}$, $k$ es cuántos rezagos usa la proyección y $j$, a cuál pertenece el coeficiente. ¿Pasa con cualquier $k$?
+
+---
+
+## La PACF es el último coeficiente de una proyección
+
+**Teorema.** Al proyectar $Y_t$ sobre $1, Y_{t-1}, \dots, Y_{t-k}$, el coeficiente del último rezago es la PACF: $\alpha(k) = \phi_{kk}$ (§2.3.3).
 
 ![Dos cálculos de la PACF de las manchas solares](pacf_calculo.png)
 
-Con datos, los dos cálculos coinciden; las bandas son las mismas (§2.3.4). Veamos ACF y PACF lado a lado.
+Los dos cálculos coinciden y las bandas son las mismas (§2.3.4). Veamos ACF y PACF juntas.
 
 ---
 
