@@ -68,7 +68,7 @@ $$
 
 ![Correlograma de Melbourne](correlograma.png)
 
-Cada barra es una nube de pares rezagados (rojo: las cinco de antes). Se divide entre $T$, no $T - h$: así $\hat\rho$ también es semidefinida positiva (§2.1.4). Hagamos la cuenta una vez a mano.
+Cada barra resume una nube (rojo: las cinco de antes): cerca de $\frac{T-h}{T}$ veces su correlación. Se divide entre $T$, no $T - h$: así $\hat\rho$ también es semidefinida positiva (§2.1.4). Hagamos la cuenta una vez a mano.
 
 ---
 
@@ -204,7 +204,7 @@ $$
 
 ![Correlación espuria entre caminatas independientes](espuria.png)
 
-Son independientes por construcción y su correlación es $0.85$. No es mala suerte: en 39 % de los pares, $|\text{corr}| > 0.5$, y **más datos no ayudan** (§2.2.8). Al diferenciar, desaparece. Se llama **correlación espuria**. Primero estacionariedad, luego correlaciones.
+Son independientes por construcción y su correlación es $0.85$. Elegimos un par llamativo, pero no es raro: en 39 % de los pares, $|\text{corr}| > 0.5$, y **más datos no ayudan** (§2.2.8). Al diferenciar, desaparece. Se llama **correlación espuria**. Primero estacionariedad, luego correlaciones.
 
 ---
 
@@ -256,23 +256,29 @@ En $Y_t = 0.8\,Y_{t-1} + \varepsilon_t$, la ACF dice $\rho(2) = 0.64$, pero $Y_{
 
 ## La PACF quita lo que explican los intermedios
 
+La **autocorrelación parcial** en el rezago $k$, $\alpha(k)$, es la correlación entre $Y_t$ y $Y_{t-k}$ después de quitar lo que explican los rezagos intermedios $\mathbf{Z}$ (§2.3.2):
+
 $$
 \alpha(k) = \operatorname{Corr}\Big(Y_t - L(Y_t \mid 1, \mathbf{Z}),\; Y_{t-k} - L(Y_{t-k} \mid 1, \mathbf{Z})\Big), \qquad \mathbf{Z} = (Y_{t-1}, \dots, Y_{t-k+1})
 $$
 
 ![Correlacionar residuos en tres pasos](pacf_idea.png)
 
-$L$ es la proyección lineal de la semana 1 (§1.4.8). Sin intermedios, $\alpha(1) = \rho(1)$. Aquí la correlación baja de $0.62$ a casi cero (§2.3.2). Hacer dos proyecciones por rezago es incómodo; hay un atajo.
+$L$: proyección lineal de la semana 1 (§1.4.8). Sin intermedios, $\alpha(1) = \rho(1)$. Aquí baja de $0.62$ a casi cero (§2.3.1). Dos proyecciones por rezago son incómodas; hay un atajo.
 
 ---
 
-## Un atajo: $\alpha(k)$ es el último coeficiente
+## Un atajo: la PACF es el último coeficiente de una proyección
 
-**Teorema.** Si $L(Y_t \mid 1, Y_{t-1}, \dots, Y_{t-k}) = \beta_0 + \phi_{k1} Y_{t-1} + \dots + \phi_{kk} Y_{t-k}$, entonces $\alpha(k) = \phi_{kk}$.
+$$
+L(Y_t \mid 1, Y_{t-1}, Y_{t-2}) = \beta_0 + \phi_{21}\, Y_{t-1} + \phi_{22}\, Y_{t-2} \quad\Longrightarrow\quad \alpha(2) = \phi_{22}
+$$
+
+En $\phi_{kj}$, $k$ es cuántos rezagos usa la proyección y $j$, a cuál pertenece el coeficiente. **Teorema:** $\alpha(k) = \phi_{kk}$, el del último rezago (§2.3.3).
 
 ![Dos cálculos de la PACF de las manchas solares](pacf_calculo.png)
 
-Por la fórmula de la proyección, $\boldsymbol{\phi}_k = \boldsymbol{\Gamma}_k^{-1}\boldsymbol{\gamma}_k$, con $\boldsymbol{\Gamma}_k = [\gamma(i - j)]$. Con datos se usa $\hat\rho$, y las bandas son las mismas, $\pm 1.96/\sqrt{T}$ (§2.3.4). Pongamos las dos funciones lado a lado.
+Con datos, los dos cálculos coinciden; las bandas son las mismas (§2.3.4). Veamos ACF y PACF lado a lado.
 
 ---
 
