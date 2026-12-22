@@ -88,17 +88,17 @@ Calcula $\hat\rho(2)$ y $\hat\rho(3)$ (respuesta en §2.1.4). Con seis datos la 
 
 ## La banda separa dependencia de azar
 
-![Bandas con 2000 series de ruido blanco](bandas.png)
+![Bandas con 2000 series de ruido blanco i.i.d.](bandas.png)
 
-Si la serie es i.i.d., $\hat\rho(h) \approx \mathcal{N}(0, 1/T)$: con 95 %, $|\hat\rho(h)| \le 1.96/\sqrt{T}$. La varianza $1/T$ sale de un cálculo directo; la normalidad la mostramos con simulación (§2.1.6). Con la ACF y su banda ya podemos medir cuánto se parece hoy al pasado, un rezago a la vez.
+Si la serie es i.i.d., $\hat\rho(h) \approx \mathcal{N}(0, 1/T)$: con 95 %, $|\hat\rho(h)| \le 1.96/\sqrt{T}$. La varianza $1/T$ sale de un cálculo directo; la normalidad la mostramos con simulación. No vale para cualquier ruido blanco: con rachas de volatilidad queda angosta (§2.1.6). Con la ACF y su banda ya podemos medir cuánto se parece hoy al pasado, un rezago a la vez.
 
 ---
 
 ## Con veinte barras, alguna se sale por azar
 
-![Barras fuera de la banda en ruido blanco](veinte_barras.png)
+![Barras fuera de la banda en ruido blanco i.i.d.](veinte_barras.png)
 
-Cada barra se sale alrededor de 5 % de las veces. Con 20 rezagos, en 57 % de las series de ruido blanco se sale **alguna**. Una barra suelta, en un rezago sin sentido, no es evidencia. Hace falta una sola prueba para las veinte.
+Cada barra se sale alrededor de 5 % de las veces. Con 20 rezagos, en 57 % de las series i.i.d. se sale **alguna**. Una barra suelta, en un rezago sin sentido, no es evidencia. Hace falta una sola prueba para las veinte.
 
 ---
 
@@ -152,7 +152,7 @@ $$
 
 ![Muchas trayectorias con y sin drift](caminatas.png)
 
-$\delta$ es el **drift**: lo que la caminata sube en promedio por paso. Es una constante del proceso, no una operación. Las trayectorias se abren en abanico; calculemos qué tan rápido.
+Es el proceso simulado de la semana 1, ahora con nombre y con **drift** $\delta$: lo que sube en promedio por paso. El drift es una constante, no una operación. ¿Qué tan rápido se abre el abanico?
 
 ---
 
@@ -164,7 +164,7 @@ $$
 
 ![Momentos de la caminata contra las fórmulas](caminata_momentos.png)
 
-Todo sale de sumar choques no correlacionados (§2.2.3). La correlación a distancia $h$ depende de **cuándo** miramos, justo lo que la estacionariedad prohíbe.
+Sin drift y con $\sigma = 1$ es el $\operatorname{Var}(Y_t) = t$ de la semana 1 (§2.2.3). La correlación a distancia $h$ depende de **cuándo** miramos, justo lo que la estacionariedad prohíbe.
 
 ---
 
@@ -216,7 +216,7 @@ $$
 
 ![Futuros posibles de una caminata](caminata_pronostico.png)
 
-Sin drift: el último valor. La incertidumbre crece sin límite con el horizonte (§2.2.3). Busquemos una caminata en datos reales.
+Sin drift: el último valor. A $h$ pasos (horizonte, ya no rezago) la incertidumbre crece sin límite (§2.2.3). Busquemos una caminata en datos reales.
 
 ---
 
@@ -366,7 +366,7 @@ Tendencia: $\hat\rho(h) \approx 1 - 3h/T$, casi recta. Estacionalidad de periodo
 
 ![ACF y PACF de los pasajeros y de su diferencia](pasajeros_acf.png)
 
-Nivel: la tendencia domina. La primera diferencia la quita y deja ver la estacionalidad: $\hat\rho(12) = 0.83$, $\hat\rho(24) = 0.70$. La amplitud que crece con el nivel sigue ahí (§2.4.3). Juntemos las huellas en una guía.
+Nivel: la tendencia domina. La primera diferencia la quita y deja ver la estacionalidad: $\hat\rho(12) = 0.83$, $\hat\rho(24) = 0.70$. Pero la diferencia se abre con el tiempo: las oscilaciones crecen junto con el nivel (§2.4.3). Juntemos las huellas en una guía.
 
 ---
 
@@ -376,9 +376,9 @@ Nivel: la tendencia domina. La primera diferencia la quita y deja ver la estacio
 |---|---|
 | Empieza cerca de 1, decae lento y casi recto | Tendencia o caminata: diferenciar y volver a mirar |
 | Oscila con periodo fijo $m$ | Estacionalidad de calendario |
-| Oscilación que se amortigua | Ciclo sin periodo fijo |
+| Oscilación que se amortigua | Ciclo sin periodo fijo, como las manchas solares de la semana 1 |
 | Pocos rezagos grandes, luego nada | Dependencia de corto plazo: ver la PACF |
-| Todo dentro de la banda | Sin dependencia lineal: revisar los cuadrados |
+| Todo dentro de la banda | Sin dependencia lineal |
 
 Grafica la serie primero y no leas rezagos mayores que $T/4$. Pongámosla a prueba.
 
@@ -421,7 +421,7 @@ $$
 \hat y_t = 24.65 + 0.18\, y_{t-1} + 0.23\, y_{t-7}
 $$
 
-La banda es $\pm 0.12$. La PACF propone; el calendario ayuda a decidir (§2.4.9). Falta comprobar que alcanza.
+Coeficientes por mínimos cuadrados: la proyección lineal de la semana 1, con datos. La banda es $\pm 0.12$. La PACF propone; el calendario ayuda a decidir (§2.4.9). Falta comprobar que alcanza.
 
 ---
 
@@ -437,7 +437,7 @@ En los residuos solo sobresale el 21. En los 90 días nuevos, unos pocos rezagos
 
 ![ACF y PACF de Melbourne](melbourne_acf.png)
 
-Estacionalidad anual: la ACF es casi un coseno con picos en 365, 730 y 1095 días. Con $T = 3650$ la banda es angosta y hasta dependencias pequeñas se salen: la pregunta práctica es si son grandes (§2.4.4). Un ciclo sin periodo fijo se ve distinto.
+Estacionalidad anual: la ACF es casi un coseno con picos en 365, 730 y 1095 días. Con 3650 observaciones la banda es angosta y hasta dependencias pequeñas se salen: la pregunta práctica es si son grandes (§2.4.4). Un ciclo sin periodo fijo se ve distinto.
 
 ---
 
@@ -453,7 +453,7 @@ Máximo de $0.55$ a los 125 meses (≈ 10.5 años), pero la oscilación **se amo
 
 ![ACF de las diferencias y de sus cuadrados](tipo_cambio_cuadrados.png)
 
-Las diferencias del tipo de cambio casi no tienen autocorrelación, sus **cuadrados** sí: tras días agitados vienen días agitados. Se parecen a la diferencia de martingala de la semana 1; la banda supone i.i.d. y aquí es optimista (§2.4.6). Repasemos con algunos razonamientos equivocados.
+Las diferencias del tipo de cambio casi no tienen autocorrelación, sus **cuadrados** sí: tras días agitados vienen días agitados. Se parecen a la "diferencia de martingala" de la semana 1, que es un tipo de proceso, no la operación $Y_t - Y_{t-1}$; la banda supone i.i.d. y aquí es optimista (§2.4.6). Repasemos con algunos razonamientos equivocados.
 
 ---
 

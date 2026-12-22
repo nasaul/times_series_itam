@@ -29,7 +29,9 @@ Antes de las fórmulas, una forma de ver la dependencia. Para un rezago $h$ form
 
 ![Pares (y_{t-h}, y_t) en la temperatura de Melbourne](rezagos.png)
 
-En la temperatura mínima diaria de Melbourne (3650 días, 1981–1990), la nube de $h = 1$ está muy inclinada (correlación $0.77$): un día frío suele seguir a otro día frío. A una semana sigue inclinada ($0.58$), a un trimestre es redonda ($-0.01$), a medio año se inclina al revés ($-0.51$: seis meses después de un día frío suele hacer calor) y a un año vuelve a ser positiva ($0.53$). Cada nube se resume en un número, su correlación; la ACF es la colección de esos números para todos los rezagos.
+En la temperatura mínima diaria de Melbourne (3650 observaciones, 1981–1990), la nube de $h = 1$ está muy inclinada (correlación $0.77$): un día frío suele seguir a otro día frío. A una semana sigue inclinada ($0.58$), a un trimestre es redonda ($-0.01$), a medio año se inclina al revés ($-0.51$: seis meses después de un día frío suele hacer calor) y a un año vuelve a ser positiva ($0.53$). Cada nube se resume en un número, su correlación; la ACF es la colección de esos números para todos los rezagos.
+
+Los 3650 datos cubren 3652 días: faltan el 31 de diciembre de 1984 y el de 1988, los huecos que vimos en la semana 1 (§1.7.1). Aquí contamos rezagos en observaciones, no en fechas, y no estorban: como faltan justo en los dos años bisiestos, cada año tiene 365 observaciones y el rezago $365$ compara la misma fecha o, si uno de los dos años es bisiesto, a lo más una a un día de distancia. En general sí hay que rellenar los huecos antes de calcular rezagos.
 
 ### 2.1.2 Definición
 
@@ -111,7 +113,7 @@ El recíproco también es cierto, aunque no lo demostramos: **toda función $\ga
 
 ### 2.1.4 La ACF muestral
 
-Con una sola realización $y_1, \dots, y_T$ estimamos $\gamma$ y $\rho$ con promedios temporales, que es lo que justifica la ergodicidad (§1.6.4). Con $\bar y = \frac{1}{T}\sum_{t=1}^T y_t$,
+Con una sola realización $y_1, \dots, y_T$ estimamos $\gamma$ y $\rho$ con promedios temporales. En §1.6.4 definimos la ergodicidad para la media; aquí necesitamos la misma idea para las covarianzas: que el promedio temporal de los productos $(Y_{t+h} - \mu)(Y_t - \mu)$ se acerque a su esperanza $\gamma(h)$ cuando $T$ crece. Lo tomamos como supuesto. Con $\bar y = \frac{1}{T}\sum_{t=1}^T y_t$,
 
 $$
 \hat\gamma(h) = \frac{1}{T} \sum_{t=1}^{T-h} (y_{t+h} - \bar y)(y_t - \bar y), \qquad \hat\rho(h) = \frac{\hat\gamma(h)}{\hat\gamma(0)}, \qquad 0 \le h < T,
@@ -195,7 +197,7 @@ Con ruido blanco, $\operatorname{Var}(\bar Y) = \sigma^2/T$ y recuperamos el res
 
 La figura confirma ambos casos con 5000 series simuladas de largo $T = 50$. A la izquierda, ruido blanco: el promedio de $\hat\rho(h)$ sigue la recta $-(T - h)/(T(T-1))$. A la derecha, el proceso $Y_t = 0.8\,Y_{t-1} + \varepsilon_t$: el promedio de $\hat\rho(1)$ es $0.71$ en lugar de $0.8$, y en rezagos grandes la ACF muestral promedio se vuelve negativa aunque la verdadera sea positiva. La banda (cuantiles 10 % y 90 %) muestra además que la variabilidad de $\hat\rho(h)$ es grande con 50 datos. El sesgo es de orden $1/T$ y desaparece con series largas, pero en series cortas (unos pocos años de datos mensuales) no es despreciable.
 
-### 2.1.6 Bandas bajo ruido blanco
+### 2.1.6 Bandas bajo ruido blanco i.i.d.
 
 Al mirar un correlograma la primera pregunta es: ¿estas barras son distintas de cero o son ruido de muestreo? Necesitamos saber cuánto varía $\hat\rho(h)$ cuando la verdadera $\rho(h)$ es cero.
 
@@ -219,17 +221,17 @@ $$
 - *Normalización:* $\hat\gamma(0) \approx \sigma^2$ cuando $T$ es grande (ley de los grandes números para $\frac1T\sum Y_t^2$). Entonces $\hat\rho(h) \approx S_h/\sigma^2$, con varianza $\approx (T - h)/T^2 \approx 1/T$.
 - *Rezagos distintos:* el mismo argumento muestra que $\operatorname{Cov}(S_h, S_k) = 0$ para $h \ne k$: en $\mathbb{E}[Y_{s+h} Y_s Y_{t+k} Y_t]$ siempre hay un índice que aparece una sola vez.
 
-![Bandas ±1.96/√T con 2000 series de ruido blanco](bandas.png)
+![Bandas ±1.96/√T con 2000 series de ruido blanco i.i.d.](bandas.png)
 
-La simulación lo confirma con 2000 series de ruido blanco de largo $T = 200$. A la izquierda, el correlograma de una de ellas: todo dentro de la banda. En el centro, el histograma de $\hat\rho(1)$ en las 2000 series contra la densidad $\mathcal{N}(0, 1/T)$. A la derecha, el porcentaje de series con $\hat\rho(h)$ fuera de la banda en cada rezago: alrededor de 5 %, como debe ser (un poco menos en rezagos grandes, por el factor $(T - h)/T$).
+La simulación lo confirma con 2000 series de ruido blanco i.i.d. de largo $T = 200$. A la izquierda, el correlograma de una de ellas: todo dentro de la banda salvo una barra ($h = 14$), que se sale apenas. En el centro, el histograma de $\hat\rho(1)$ en las 2000 series contra la densidad $\mathcal{N}(0, 1/T)$. A la derecha, el porcentaje de series con $\hat\rho(h)$ fuera de la banda en cada rezago: alrededor de 5 %, como debe ser (un poco menos en rezagos grandes, por el factor $(T - h)/T$).
 
 **Tres advertencias de lectura.**
 
-1. **Comparaciones múltiples.** Cada barra tiene 5 % de probabilidad de salirse por azar. Con 20 rezagos, si fueran independientes, la probabilidad de que **alguna** se salga es $1 - 0.95^{20} \approx 0.64$; en la simulación fue 57 %. Una barra suelta apenas fuera de la banda, en un rezago sin interpretación, no es evidencia de nada. Una barra muy fuera, o varias seguidas, o en un rezago con sentido (12 en datos mensuales), sí. La figura de abajo muestra una serie de ruido blanco con dos barras fuera y cuántas se salen en cada una de las 2000 series; §2.1.7 resume todas las barras en una sola prueba.
+1. **Comparaciones múltiples.** Cada barra tiene 5 % de probabilidad de salirse por azar. Con 20 rezagos, si fueran independientes, la probabilidad de que **alguna** se salga es $1 - 0.95^{20} \approx 0.64$; en la simulación fue 57 %. Una barra suelta apenas fuera de la banda, en un rezago sin interpretación, no es evidencia de nada. Una barra muy fuera, o varias seguidas, o en un rezago con sentido (12 en datos mensuales), sí. La figura de abajo muestra una serie i.i.d. con dos barras fuera y cuántas se salen en cada una de las 2000 series; §2.1.7 resume todas las barras en una sola prueba.
 2. **La banda es para i.i.d., no para cualquier ruido blanco.** Si $\{Y_t\}$ es una diferencia de martingala (§1.6.3), el cálculo de la varianza sigue funcionando para los términos cruzados: si $s < t$, el índice mayor $t + h$ aparece una sola vez y $\mathbb{E}[Y_{t+h} \mid \text{pasado}] = 0$ los anula. Pero los términos diagonales valen $\mathbb{E}[Y_{t+h}^2 Y_t^2]$, que con rachas de volatilidad (valores grandes seguidos de valores grandes) es mayor que $\sigma^4$. La banda $\pm 1.96/\sqrt{T}$ queda entonces demasiado angosta y se salen más barras de lo esperado. Lo veremos en el tipo de cambio (§2.4.6).
 3. **La banda es para cada $\hat\rho(h)$ cuando la verdadera es cero.** No sirve para decir si dos barras distintas de cero son distintas entre sí.
 
-![Barras fuera de la banda en ruido blanco](veinte_barras.png)
+![Barras fuera de la banda en ruido blanco i.i.d.](veinte_barras.png)
 
 ### 2.1.7 Una sola prueba para muchas barras: Ljung–Box
 
@@ -259,7 +261,7 @@ Valores grandes de $Q$ son evidencia de dependencia. Con $H = 20$, se rechaza "l
 
 ![Distribución de Q y porcentaje de alarmas](ljung_box.png)
 
-A la izquierda, $Q$ en las 2000 series de ruido blanco de §2.1.6 contra la densidad $\chi^2_{20}$. A la derecha, el porcentaje de series que da una alarma: con la regla "alguna barra fuera" es 57 %; con $Q$ es 7 %, cerca del 5 % prometido (la aproximación no es perfecta con $T = 200$). Cuando sí hay dependencia, $Y_t = 0.25\,Y_{t-1} + \varepsilon_t$, $Q$ la detecta en 52 % de las series.
+A la izquierda, $Q$ en las 2000 series i.i.d. de §2.1.6 contra la densidad $\chi^2_{20}$. A la derecha, el porcentaje de series que da una alarma: con la regla "alguna barra fuera" es 57 %; con $Q$ es 7 %, cerca del 5 % prometido (la aproximación no es perfecta con $T = 200$). Cuando sí hay dependencia, $Y_t = 0.25\,Y_{t-1} + \varepsilon_t$, $Q$ la detecta en 52 % de las series.
 
 **Cómo usarla.**
 
@@ -347,7 +349,7 @@ La figura las verifica con 4000 trayectorias sin drift: la varianza entre trayec
 $$
 \mathbb{E}[Y_{t+h} \mid Y_1, \dots, Y_t] = \mathbb{E}\Big[Y_t + \delta h + \sum_{j=t+1}^{t+h}\varepsilon_j \,\Big|\, Y_1, \dots, Y_t\Big] = Y_t + \delta\, h,
 $$
-usando "lo conocido sale" para $Y_t$ y la propiedad de independencia para los choques futuros. Su error tiene varianza $\operatorname{Var}\big(\sum_{j=t+1}^{t+h}\varepsilon_j\big) = h\sigma^2$, que crece sin límite con el horizonte: el abanico de la figura de trayectorias, visto desde cualquier punto (abajo, 100 futuros posibles desde $t = 100$ con $\delta = 0.2$ y $\sigma = 1$). Sin drift, el mejor pronóstico cuadrático es **el último valor observado**. Equivalentemente, $Y_t - \delta t$ es una martingala: sus incrementos $\varepsilon_t$ son diferencias de martingala (§1.6.3).
+usando "lo conocido sale" para $Y_t$ y la propiedad de independencia para los choques futuros. Su error tiene varianza $\operatorname{Var}\big(\sum_{j=t+1}^{t+h}\varepsilon_j\big) = h\sigma^2$, que crece sin límite con el horizonte (en esta fórmula $h$ es el horizonte, cuántos pasos adelante, no un rezago): el abanico de la figura de trayectorias, visto desde cualquier punto (abajo, 100 futuros posibles desde $t = 100$ con $\delta = 0.2$ y $\sigma = 1$). Sin drift, el mejor pronóstico cuadrático es **el último valor observado**. Equivalentemente, $Y_t - \delta t$ es una martingala: sus incrementos $\varepsilon_t$ son diferencias de martingala (§1.6.3).
 
 ![Futuros posibles de una caminata con drift](caminata_pronostico.png)
 
@@ -740,7 +742,7 @@ Volvamos a las diferencias del logaritmo del tipo de cambio de §2.2.7, $r_t$. S
 
 ![ACF de las diferencias y de sus cuadrados](tipo_cambio_cuadrados.png)
 
-Es el ejemplo central de §1.6.3 en datos reales: el signo del cambio de mañana es (linealmente) impredecible, pero su **tamaño** no: después de días agitados vienen días agitados. Las diferencias se parecen a una diferencia de martingala, no a una sucesión i.i.d. Dos consecuencias:
+Es el ejemplo central de §1.6.3 en datos reales: el signo del cambio de mañana es (linealmente) impredecible, pero su **tamaño** no: después de días agitados vienen días agitados. Las diferencias se parecen a una diferencia de martingala, no a una sucesión i.i.d. Cuidado con la palabra: "diferencia" a secas es la operación $\Delta Y_t = Y_t - Y_{t-1}$; "diferencia de martingala" es el nombre de un tipo de proceso. Coinciden en un caso: los incrementos de una martingala, como la caminata sin drift, son una diferencia de martingala (§2.2.3). Dos consecuencias:
 
 - La ACF solo ve dependencia lineal en la media. Para buscar dependencia en la dispersión, mira la ACF de $r_t^2$ o de $|r_t|$.
 - Las bandas $\pm 1.96/\sqrt{T}$ suponen i.i.d. Con rachas de volatilidad, la varianza de $\hat\rho(h)$ es mayor que $1/T$ (§2.1.6, advertencia 2), así que es normal que se salgan algunas barras más de lo esperado, como las 4 de 40 que vimos.
@@ -751,9 +753,9 @@ Es el ejemplo central de §1.6.3 en datos reales: el signo del cambio de mañana
 |---|---|---|
 | Empieza cerca de 1 y decae lento, casi en línea recta | Tendencia o caminata: la serie no tiene nivel fijo | Diferenciar (o quitar la tendencia) y volver a mirar |
 | Oscila con periodo fijo $m$, picos en $m, 2m, \dots$ | Estacionalidad de calendario | Mirar los rezagos estacionales; la serie no es estacionaria |
-| Oscilación que se amortigua | Ciclo sin periodo fijo | — |
+| Oscilación que se amortigua | Ciclo sin periodo fijo, como las manchas solares (§2.4.4) | — |
 | Unos pocos rezagos grandes y luego dentro de la banda | Dependencia de corto plazo | Comparar con la PACF: ¿directa o transmitida? |
-| Todo dentro de la banda | Sin dependencia lineal | Revisar la ACF de los cuadrados; aceptar que una barra de cada 20 se sale por azar |
+| Todo dentro de la banda | Sin dependencia lineal | Revisar la ACF de los cuadrados (§2.4.6); aceptar que una barra de cada 20 se sale por azar |
 
 Y tres hábitos: grafica la serie antes que el correlograma; no leas rezagos mayores que $T/4$; y recuerda que una barra aislada justo en el borde de la banda casi nunca significa algo.
 
@@ -786,7 +788,7 @@ Usemos todo lo anterior con los nacimientos diarios de §2.4.5. La pregunta es l
 
 **Paso 3: ¿dónde?** Con la banda $\pm 1.96/\sqrt{275} = \pm 0.12$, en la ACF se salen 1, 2, 7, 8, 21, 27 y 28. En la PACF quedan solo tres: $\hat\alpha(1) = 0.19$, $\hat\alpha(7) = 0.18$ y $\hat\alpha(21) = 0.24$. Los demás heredaban su correlación.
 
-**Paso 4: elegir.** El rezago 1 es ayer y el 7 es el mismo día de la semana: los dos tienen una razón. El 21 es múltiplo de 7, pero si fuera un efecto semanal esperaríamos ver también el 14, que está dentro de la banda. Además, al revisar 28 barras se espera más de una fuera por azar. Lo dejamos en duda y seguimos con 1 y 7. Por mínimos cuadrados,
+**Paso 4: elegir.** El rezago 1 es ayer y el 7 es el mismo día de la semana: los dos tienen una razón. El 21 es múltiplo de 7, pero si fuera un efecto semanal esperaríamos ver también el 14, que está dentro de la banda. Además, al revisar 28 barras se espera más de una fuera por azar. Lo dejamos en duda y seguimos con 1 y 7. Estimamos los coeficientes por mínimos cuadrados, que es la proyección lineal de §1.4.8 con promedios muestrales en lugar de esperanzas:
 $$
 \hat y_t = 24.65 + 0.18\, y_{t-1} + 0.23\, y_{t-7}.
 $$
@@ -816,7 +818,7 @@ El método, en una línea: **graficar, volver estacionaria la serie, ver la ACF,
 ### 2.4.10 Repaso: ¿qué falla en cada razonamiento?
 
 1. *"La ACF sale alta en 30 rezagos: necesito 30 rezagos."* La ACF incluye la correlación heredada. En $Y_t = 0.8\,Y_{t-1} + \varepsilon_t$ muchos rezagos salen altos y solo importa uno (§2.3.5). Y si decae casi en línea recta, puede que la serie ni siquiera sea estacionaria (§2.2.5).
-2. *"Una barra de 20 se salió de la banda: la serie no es ruido."* En ruido blanco pasa en 57 % de las series. Hay que ver qué tan fuera está, si el rezago tiene sentido y qué dice Ljung–Box (§2.1.6, §2.1.7).
+2. *"Una barra de 20 se salió de la banda: la serie no es ruido."* En ruido blanco i.i.d. pasa en 57 % de las series. Hay que ver qué tan fuera está, si el rezago tiene sentido y qué dice Ljung–Box (§2.1.6, §2.1.7).
 3. *"Las ventas de helado y el precio del dólar tienen correlación $0.8$: uno explica al otro."* Dos series sin nivel fijo pueden correlacionarse sin tener relación. Primero, las diferencias (§2.2.8).
 4. *"El drift es la diferencia entre hoy y ayer."* La diferencia es $\Delta Y_t = \delta + \varepsilon_t$ y cambia cada día. El drift es su media, $\delta$, una constante (§2.2.6).
 5. *"La ACF es alta en 365: la dependencia directa con hace un año es fuerte."* En Melbourne la ACF es $0.48$ y la PACF $-0.02$ (§2.3.6). Lo directo se lee en la PACF.
